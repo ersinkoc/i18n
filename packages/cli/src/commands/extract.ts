@@ -26,10 +26,12 @@ export async function extract(options: ExtractOptions) {
     ];
     
     // Extract keys from all files
+    // BUG-030 FIX: Reset lastIndex before each file to ensure complete searches
     for (const file of files) {
       const content = await fs.readFile(file, 'utf-8');
-      
+
       for (const pattern of patterns) {
+        pattern.lastIndex = 0; // Reset regex state before each file
         let match;
         while ((match = pattern.exec(content)) !== null) {
           keys.add(match[1]);

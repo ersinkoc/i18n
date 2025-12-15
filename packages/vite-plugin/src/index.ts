@@ -99,14 +99,16 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
 
 export type { I18nPluginOptions };
 
-// Simple minimatch implementation
+// BUG-033 FIX: Fixed regex escaping order - escape literal dots BEFORE converting glob patterns
 function minimatch(path: string, pattern: string): boolean {
   const regex = pattern
+    // First, escape literal dots (before glob conversion creates .*)
+    .replace(/\./g, '\\.')
+    // Then convert glob patterns
     .replace(/\*\*/g, '.*')
     .replace(/\*/g, '[^/]*')
     .replace(/\?/g, '.')
-    .replace(/\{([^}]+)\}/g, (_, group) => `(${group.split(',').join('|')})`)
-    .replace(/\./g, '\\.');
-  
+    .replace(/\\\{([^}]+)\\\}/g, (_, group) => `(${group.split(',').join('|')})`);
+
   return new RegExp(`^${regex}$`).test(path);
 }

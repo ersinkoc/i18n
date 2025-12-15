@@ -978,32 +978,36 @@ describe('Line-by-Line Test Coverage - React Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const invalidDate = new Date('invalid');
-      
+
       render(
         <I18nProvider i18n={i18n}>
           <DateFormat value={invalidDate} />
         </I18nProvider>
       );
-      
-      expect(errorSpy).toHaveBeenCalledWith('[i18n] DateFormat component requires a valid Date object');
+
+      // BUG-031 FIX: Updated error message reflects new behavior
+      expect(errorSpy).toHaveBeenCalledWith('[i18n] DateFormat component requires a valid Date, timestamp, or date string');
     });
 
-    it('should handle string value', () => {
+    // BUG-031 FIX: String values are now properly converted to Date objects
+    it('should handle string value by converting to Date', () => {
       const i18n = createI18n({
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       render(
         <I18nProvider i18n={i18n}>
           <DateFormat value={'2024-01-01' as any} />
         </I18nProvider>
       );
-      
-      expect(errorSpy).toHaveBeenCalledWith('[i18n] DateFormat component requires a valid Date object');
-      expect(screen.getByText('2024-01-01')).toBeInTheDocument();
+
+      // String should be successfully converted to Date and formatted
+      expect(errorSpy).not.toHaveBeenCalled();
+      // The formatted date should be displayed (format varies by locale)
+      expect(screen.getByText(/2024|01|Jan/)).toBeInTheDocument();
     });
 
     it('should handle null value', () => {
@@ -1011,14 +1015,15 @@ describe('Line-by-Line Test Coverage - React Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       render(
         <I18nProvider i18n={i18n}>
           <DateFormat value={null as any} />
         </I18nProvider>
       );
-      
-      expect(errorSpy).toHaveBeenCalledWith('[i18n] DateFormat component requires a valid Date object');
+
+      // BUG-031 FIX: Updated error message reflects new behavior
+      expect(errorSpy).toHaveBeenCalledWith('[i18n] DateFormat component requires a valid Date, timestamp, or date string');
       expect(screen.getByText('null')).toBeInTheDocument();
     });
 
@@ -1103,16 +1108,17 @@ describe('Line-by-Line Test Coverage - React Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const invalidDate = new Date('invalid');
-      
+
       render(
         <I18nProvider i18n={i18n}>
           <RelativeTime value={invalidDate} />
         </I18nProvider>
       );
-      
-      expect(errorSpy).toHaveBeenCalledWith('[i18n] RelativeTime component requires a valid Date object for value');
+
+      // BUG-032 FIX: Updated error message reflects new behavior
+      expect(errorSpy).toHaveBeenCalledWith('[i18n] RelativeTime component requires a valid Date, timestamp, or date string for value');
     });
 
     it('should handle invalid baseDate', () => {
@@ -1120,33 +1126,37 @@ describe('Line-by-Line Test Coverage - React Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const date = new Date('2024-01-01');
       const invalidBaseDate = new Date('invalid');
-      
+
       render(
         <I18nProvider i18n={i18n}>
           <RelativeTime value={date} baseDate={invalidBaseDate} />
         </I18nProvider>
       );
-      
-      expect(errorSpy).toHaveBeenCalledWith('[i18n] RelativeTime component requires a valid Date object for baseDate');
+
+      // BUG-032 FIX: Updated error message reflects new behavior
+      expect(errorSpy).toHaveBeenCalledWith('[i18n] RelativeTime component requires a valid Date, timestamp, or date string for baseDate');
     });
 
-    it('should handle string value', () => {
+    // BUG-032 FIX: String values are now properly converted to Date objects
+    it('should handle string value by converting to Date', () => {
       const i18n = createI18n({
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       render(
         <I18nProvider i18n={i18n}>
           <RelativeTime value={'2024-01-01' as any} />
         </I18nProvider>
       );
-      
-      expect(errorSpy).toHaveBeenCalledWith('[i18n] RelativeTime component requires a valid Date object for value');
-      expect(screen.getByText('2024-01-01')).toBeInTheDocument();
+
+      // String should be successfully converted to Date and formatted
+      expect(errorSpy).not.toHaveBeenCalled();
+      // Should show relative time (will be in the past relative to now)
+      expect(screen.getByText(/ago|year|month/i)).toBeInTheDocument();
     });
 
     // Formatting error handling

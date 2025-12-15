@@ -121,7 +121,9 @@ export async function init(options: InitOptions) {
     console.error(error);
     process.exit(1);
   }
+}
 
+// BUG-029 FIX: Moved helper functions outside of init() with proper closing brace
 function generateTypeScriptConfig(config: any): string {
   const framework = config.framework;
   const imports = [`import { createI18n } from '@oxog/i18n';`];
@@ -180,5 +182,4 @@ declare module '@oxog/i18n' {
   interface CustomMessages extends Messages {}
 }
 `;
-}
 }
