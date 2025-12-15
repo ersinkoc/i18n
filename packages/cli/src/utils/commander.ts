@@ -145,20 +145,22 @@ export class Commander {
     return options;
   }
 
+  // BUG-037 FIX: Strip value placeholders from flags before storing in map
   private parseFlags(flags: string): [string?, string?] {
     const parts = flags.split(/,\s*/);
     let shortFlag: string | undefined;
     let longFlag: string | undefined;
-    
+
     for (const part of parts) {
-      const trimmed = part.trim();
+      // Remove value placeholders like <path> or [path] from flag
+      const trimmed = part.trim().replace(/\s*[<\[].*$/, '');
       if (trimmed.startsWith('--')) {
         longFlag = trimmed;
       } else if (trimmed.startsWith('-')) {
         shortFlag = trimmed;
       }
     }
-    
+
     return [shortFlag, longFlag];
   }
 

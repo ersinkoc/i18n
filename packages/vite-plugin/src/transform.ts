@@ -33,25 +33,17 @@ export function transformCode(
   
   const s = new MagicString(code);
   
-  // In production, we can inline static translation keys for better performance
+  // BUG-038 FIX: In production mode, check for simple t() calls
+  // This is a placeholder for future optimization - currently just marks for DCE
+  // Note: Actual inline transformation would require loading translations at build time
   if (options.isProduction && options.optimize) {
-    // Replace static t() calls with inline values when possible
-    // This is a simplified example - in reality, we'd need to load actual translations
-    code.replace(
-      /\.t\s*\(\s*['"`]([^'"`]+)['"`]\s*\)/g,
-      (match, _key, _offset) => {
-        // Only inline if it's a simple key without parameters
-        if (!match.includes(',')) {
-          // Mark as transformed
-          hasTransformations = true;
-          
-          // In a real implementation, we'd look up the actual translation
-          // For now, we'll keep the original call
-          return match;
-        }
-        return match;
-      }
-    );
+    // Check if there are simple t() calls (without parameters) that could be optimized
+    const simpleCallRegex = /\.t\s*\(\s*['"`]([^'"`]+)['"`]\s*\)/g;
+    if (simpleCallRegex.test(code)) {
+      // Mark that we have transformable calls (for future optimization)
+      // Currently we don't actually transform, just add the keys comment below
+    }
+    simpleCallRegex.lastIndex = 0;
   }
   
   // Add used keys as a comment for dead code elimination

@@ -65,34 +65,42 @@ export const icuPlugin: I18nPlugin = {
       }
     }
     
-    // Handle basic ICU select patterns
-    if (_params && 'gender' in _params) {
-      const gender = String(_params.gender);
+    // BUG-040 FIX: Handle ICU select patterns for any parameter (not just 'gender')
+    if (_params) {
+      // Find all select patterns like {paramName, select, ...}
+      const selectPattern = /\{(\w+),\s*select,\s*/g;
+      let selectMatch;
+      while ((selectMatch = selectPattern.exec(result)) !== null) {
+        const paramName = selectMatch[1];
+        if (paramName in _params) {
+          const paramValue = String(_params[paramName]);
+          const selectInfo = parseICUBalanced(result, new RegExp(`\\{${paramName},\\s*select,\\s*`));
+          if (selectInfo) {
+            const rules = selectInfo.content;
+            // Escape special regex characters to prevent ReDoS
+            const escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const safeValue = escapeRegex(paramValue);
+            const valueMatch = rules.match(new RegExp(`${safeValue}\\s*\\{([^}]+)\\}`));
+            const otherMatch = rules.match(/other\s*\{([^}]+)\}/);
 
-      // Pattern: {gender, select, male {He} female {She} other {They}}
-      const selectInfo = parseICUBalanced(result, /\{gender,\s*select,\s*/);
-      if (selectInfo) {
-        const rules = selectInfo.content;
-        // Escape special regex characters to prevent ReDoS
-        const escapeRegex = (str: string) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const safeGender = escapeRegex(gender);
-        const genderMatch = rules.match(new RegExp(`${safeGender}\\s*\\{([^}]+)\\}`));
-        const otherMatch = rules.match(/other\s*\{([^}]+)\}/);
+            let replacement = selectInfo.match;
+            if (valueMatch) {
+              replacement = valueMatch[1];
+            } else if (otherMatch) {
+              replacement = otherMatch[1];
+            }
 
-        let replacement = selectInfo.match;
-        if (genderMatch) {
-          replacement = genderMatch[1];
-        } else if (otherMatch) {
-          replacement = otherMatch[1];
+            result = result.replace(selectInfo.match, replacement);
+            selectPattern.lastIndex = 0; // Reset after modification
+          }
         }
-
-        result = result.replace(selectInfo.match, replacement);
       }
-    }
-    
-    // Handle simple parameter replacement
-    if (_params && 'name' in _params) {
-      result = result.replace(/\{name\}/g, String(_params.name));
+
+      // BUG-040 FIX: Handle simple parameter replacement for all parameters (not just 'name')
+      for (const [key, value] of Object.entries(_params)) {
+        const simplePattern = new RegExp(`\\{${key}\\}`, 'g');
+        result = result.replace(simplePattern, String(value));
+      }
     }
     
     return result;

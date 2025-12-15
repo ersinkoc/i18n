@@ -63,10 +63,31 @@ export class Prompts {
     });
   }
 
+  // BUG-039 FIX: Check setRawMode availability and fallback to text input in non-TTY environments
   async select(options: PromptOptions): Promise<string> {
     const choices = options.choices || [];
     const initial = typeof options.initial === 'number' ? options.initial : 0;
-    
+
+    // Check if we're in a TTY environment with raw mode support
+    if (!process.stdin.isTTY || typeof process.stdin.setRawMode !== 'function') {
+      // Fallback to numbered selection for non-interactive environments
+      console.log(`${colors.cyan('?')} ${options.message}`);
+      choices.forEach((choice, index) => {
+        console.log(`  ${index + 1}. ${choice.title}${choice.description ? colors.gray(` - ${choice.description}`) : ''}`);
+      });
+
+      return new Promise((resolve) => {
+        this.readline.question(`${colors.gray(`Enter number (1-${choices.length}, default: ${initial + 1})`)}: `, (answer) => {
+          const num = parseInt(answer.trim(), 10);
+          if (answer.trim() === '' || isNaN(num) || num < 1 || num > choices.length) {
+            resolve(choices[initial].value);
+          } else {
+            resolve(choices[num - 1].value);
+          }
+        });
+      });
+    }
+
     console.log(`${colors.cyan('?')} ${options.message}`);
     choices.forEach((choice, index) => {
       const marker = index === initial ? colors.cyan('❯') : ' ';
@@ -74,7 +95,7 @@ export class Prompts {
       const desc = choice.description ? colors.gray(` - ${choice.description}`) : '';
       console.log(`${marker} ${title}${desc}`);
     });
-    
+
     return new Promise((resolve) => {
       let selectedIndex = initial;
 
@@ -93,7 +114,7 @@ export class Prompts {
           process.exit(0);
         }
       };
-      
+
       process.stdin.setRawMode(true);
       process.stdin.on('keypress', onKeypress);
       process.stdin.resume();

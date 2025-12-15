@@ -174,12 +174,31 @@ export interface DateFormatProps {
   className?: string;
 }
 
+// BUG-031 FIX: Helper function to convert string|number to Date
+function toDate(value: Date | string | number): Date | null {
+  if (value instanceof Date) {
+    return isNaN(value.getTime()) ? null : value;
+  }
+  if (typeof value === 'number') {
+    const date = new Date(value);
+    return isNaN(date.getTime()) ? null : date;
+  }
+  if (typeof value === 'string') {
+    const date = new Date(value);
+    return isNaN(date.getTime()) ? null : date;
+  }
+  return null;
+}
+
 export function DateFormat({ value, format, as: Component = 'span', className, ...props }: DateFormatProps) {
   const { formatDate } = useTranslation();
-  
-  if (!(value instanceof Date) || isNaN((value as Date).getTime())) {
+
+  // BUG-031 FIX: Convert string|number to Date before validation
+  const dateValue = toDate(value);
+
+  if (!dateValue) {
     if (process.env.NODE_ENV !== 'production') {
-      console.error('[i18n] DateFormat component requires a valid Date object');
+      console.error('[i18n] DateFormat component requires a valid Date, timestamp, or date string');
     }
     return (
       <Component {...props} className={className}>
@@ -191,7 +210,7 @@ export function DateFormat({ value, format, as: Component = 'span', className, .
   try {
     return (
       <Component {...props} className={className}>
-        {formatDate(value, format)}
+        {formatDate(dateValue, format)}
       </Component>
     );
   } catch (error) {
@@ -200,7 +219,7 @@ export function DateFormat({ value, format, as: Component = 'span', className, .
     }
     return (
       <Component {...props} className={className}>
-        {value instanceof Date ? value.toLocaleDateString() : String(value)}
+        {dateValue.toLocaleDateString()}
       </Component>
     );
   }
@@ -215,10 +234,13 @@ export interface RelativeTimeProps {
 
 export function RelativeTime({ value, baseDate, as: Component = 'span', className, ...props }: RelativeTimeProps) {
   const { formatRelativeTime } = useTranslation();
-  
-  if (!(value instanceof Date) || isNaN((value as Date).getTime())) {
+
+  // BUG-032 FIX: Convert string|number to Date before validation
+  const dateValue = toDate(value);
+
+  if (!dateValue) {
     if (process.env.NODE_ENV !== 'production') {
-      console.error('[i18n] RelativeTime component requires a valid Date object for value');
+      console.error('[i18n] RelativeTime component requires a valid Date, timestamp, or date string for value');
     }
     return (
       <Component {...props} className={className}>
@@ -227,21 +249,26 @@ export function RelativeTime({ value, baseDate, as: Component = 'span', classNam
     );
   }
 
-  if (baseDate !== undefined && (!(baseDate instanceof Date) || isNaN((baseDate as Date).getTime()))) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.error('[i18n] RelativeTime component requires a valid Date object for baseDate');
+  // BUG-032 FIX: Also convert baseDate if provided
+  let baseDateValue: Date | undefined;
+  if (baseDate !== undefined) {
+    baseDateValue = toDate(baseDate) ?? undefined;
+    if (!baseDateValue) {
+      if (process.env.NODE_ENV !== 'production') {
+        console.error('[i18n] RelativeTime component requires a valid Date, timestamp, or date string for baseDate');
+      }
+      return (
+        <Component {...props} className={className}>
+          {String(value)}
+        </Component>
+      );
     }
-    return (
-      <Component {...props} className={className}>
-        {String(value)}
-      </Component>
-    );
   }
 
   try {
     return (
       <Component {...props} className={className}>
-        {formatRelativeTime(value, baseDate)}
+        {formatRelativeTime(dateValue, baseDateValue)}
       </Component>
     );
   } catch (error) {
@@ -250,7 +277,7 @@ export function RelativeTime({ value, baseDate, as: Component = 'span', classNam
     }
     return (
       <Component {...props} className={className}>
-        {value instanceof Date ? value.toLocaleDateString() : String(value)}
+        {dateValue.toLocaleDateString()}
       </Component>
     );
   }
