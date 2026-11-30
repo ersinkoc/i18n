@@ -1,5 +1,6 @@
 import type { ExtractTranslationKeys, ExtractTranslationParams, Messages } from '@oxog/i18n';
 import React from 'react';
+import type { JSX } from 'react';
 import { useTranslation } from './hooks';
 
 export interface TProps<

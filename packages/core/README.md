@@ -154,17 +154,25 @@ i18n.t('items', { count: 5 }); // 5 items
 ### Plugins
 
 ```typescript
-import { createI18n, ICUPlugin } from '@oxog/i18n';
+import { createI18n, icuPlugin } from '@oxog/i18n';
 
 const i18n = createI18n({
-  plugins: [ICUPlugin()],
+  locale: 'en',
+  plugins: [icuPlugin],
   messages: {
     en: {
       greeting: 'Hello, {name}! You have {count, plural, =0 {no messages} =1 {one message} other {# messages}}.'
     }
   }
 });
+
+i18n.t('greeting', { name: 'Ada', count: 2 });
 ```
+
+The ICU plugin supports named arguments, plural and ordinal categories, exact numeric
+selectors, offsets, and nested select branches. Plural categories and `#` use the
+language of the message, including messages from the fallback catalog. The existing
+`{{name}}` interpolation is also available.
 
 ### Missing Translations
 

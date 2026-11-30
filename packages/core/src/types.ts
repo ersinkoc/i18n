@@ -15,7 +15,7 @@ export type TranslationFunction<TMessages extends Messages> = <
   TParams extends ParseKeys<TMessages[TKey]>
 >(
   key: TKey,
-  ...args: keyof TParams extends never ? [] : [params: TParams]
+  ...args: keyof TParams extends never ? [params?: TranslationParams] : [params: TParams]
 ) => string;
 
 export type Messages = Record<string, string>;
@@ -24,7 +24,8 @@ export type LocaleMessages<TMessages extends Messages = Messages> = Record<Local
 
 export interface I18nPlugin<TMessages extends Messages = Messages> {
   name: string;
-  transform?: (key: keyof TMessages, value: string, params: TranslationParams, locale: LocaleCode) => string;
+  /** The optional message locale identifies the catalog that supplied the text after fallback. */
+  transform?: (key: keyof TMessages, value: string, params: TranslationParams, locale: LocaleCode, messageLocale?: LocaleCode) => string;
   beforeLoad?: (locale: LocaleCode, messages: TMessages) => TMessages;
   afterLoad?: (locale: LocaleCode, messages: TMessages) => void;
   format?: (value: TranslationValue, format: string, locale: LocaleCode) => string;

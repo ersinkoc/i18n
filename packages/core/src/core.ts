@@ -178,10 +178,12 @@ export function createI18n<TMessages extends Messages = Messages>(
       if (cached) return cached;
       
       let message = getMessage(key, locale);
+      let messageLocale = locale;
       
       // Try fallback locale
       if (!message && fallbackLocale && locale !== fallbackLocale) {
         message = getMessage(key, fallbackLocale);
+        messageLocale = fallbackLocale;
       }
       
       // Handle pluralization before checking if message exists
@@ -195,9 +197,11 @@ export function createI18n<TMessages extends Messages = Messages>(
           const fallbackPluralMessage = getMessage(pluralKey, fallbackLocale);
           if (fallbackPluralMessage) {
             message = fallbackPluralMessage;
+            messageLocale = fallbackLocale;
           }
         } else if (pluralMessage) {
           message = pluralMessage;
+          messageLocale = locale;
         }
       }
 
@@ -213,7 +217,7 @@ export function createI18n<TMessages extends Messages = Messages>(
       for (const plugin of plugins) {
         if (plugin.transform) {
           try {
-            const transformed = plugin.transform(key as keyof TMessages, result, params || {}, locale);
+            const transformed = plugin.transform(key as keyof TMessages, result, params || {}, locale, messageLocale);
             // Validate plugin returns a string
             if (typeof transformed !== 'string') {
               handleError(
