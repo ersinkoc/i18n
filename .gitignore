@@ -11,6 +11,5 @@ coverage
 .idea
 *.swp
 *.swo
-.changeset
 .eslintcache
 *.tsbuildinfo

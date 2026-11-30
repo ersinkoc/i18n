@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
-import { join } from 'path';
 import { tmpdir } from 'os';
+import { join } from 'path';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createI18n } from '../../packages/core/src/index';
 
 describe('Full Stack Integration Tests', () => {
@@ -160,7 +160,6 @@ describe('Full Stack Integration Tests', () => {
 
     // 8. Test number and date formatting
     const number = 1234567.89;
-    const date = new Date('2024-01-15T12:00:00Z');
 
     i18n.setLocale('en');
     expect(i18n.formatNumber(number)).toBe('1,234,567.89');
@@ -176,8 +175,10 @@ describe('Full Stack Integration Tests', () => {
     const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
     const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
-    expect(i18n.formatRelativeTime(oneHourAgo, now)).toMatch(/hour|ago/);
-    expect(i18n.formatRelativeTime(tomorrow, now)).toMatch(/tomorrow|day/);
+    expect(i18n.formatRelativeTime(oneHourAgo, now)).toBe('hace 1 hora');
+    i18n.setLocale('en');
+    expect(i18n.formatRelativeTime(oneHourAgo, now)).toBe('1 hour ago');
+    expect(i18n.formatRelativeTime(tomorrow, now)).toBe('tomorrow');
   });
 
   it('should handle plugin integration', async () => {

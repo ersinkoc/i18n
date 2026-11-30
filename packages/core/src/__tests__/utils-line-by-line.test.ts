@@ -83,8 +83,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
 
     it('should handle multiple colons in format', () => {
       const formatters = new Map();
-      formatters.set('currency', (value: any, format?: string) => {
-        const [, currency = 'USD'] = (format || '').split(':');
+      formatters.set('currency', (value: any, _format?: string) => {
         return `$${value}`;
       });
       
@@ -481,7 +480,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
   describe('getPluralForm function (utils.ts Lines 155-163)', () => {
     // Line 155-158: Function signature and parameters
     it('should accept locale, count, and optional custom rules', () => {
-      expect(getPluralForm('en', 0)).toBe('zero');
+      expect(getPluralForm('en', 0)).toBe('other'); // CLDR: English has no zero category
       expect(getPluralForm('en', 1)).toBe('one');
       expect(getPluralForm('en', 2)).toBe('other');
     });
@@ -497,7 +496,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     });
 
     it('should fallback to default rules when custom rules not provided', () => {
-      expect(getPluralForm('en', 0)).toBe('zero');
+      expect(getPluralForm('en', 0)).toBe('other'); // CLDR: English has no zero category
       expect(getPluralForm('en', 1)).toBe('one');
       expect(getPluralForm('en', 5)).toBe('other');
     });
@@ -509,7 +508,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       expect(getPluralForm('fr', 2)).toBe('other');
       
       // Unknown locale should fallback to English
-      expect(getPluralForm('unknown', 0)).toBe('zero');
+      expect(getPluralForm('unknown', 0)).toBe('other');
       expect(getPluralForm('unknown', 1)).toBe('one');
       expect(getPluralForm('unknown', 2)).toBe('other');
     });

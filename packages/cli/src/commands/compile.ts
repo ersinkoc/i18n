@@ -1,8 +1,8 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import { colors } from '../utils/colors.js';
-import { createSpinner } from '../utils/spinner.js';
 import { glob } from '../utils/glob.js';
+import { createSpinner } from '../utils/spinner.js';
 
 interface CompileOptions {
   input: string;
@@ -125,24 +125,22 @@ function optimizeTranslations(obj: any): any {
   return result;
 }
 
-function generateIndex(files: string[], format: string): string {
+/** Builds the index module; locale names such as `pt-BR` are quoted, not used as identifiers. */
+export function generateIndex(files: string[], format: string): string {
   const locales = files.map(f => path.basename(f, '.json'));
-  
+  const extension = format === 'json' ? 'json' : format;
+
   if (format === 'mjs') {
-    return `${locales.map(l => `import ${l} from './${l}.mjs';`).join('\n')}
-
-export default {
-  ${locales.join(',\n  ')}
-};
-`;
+    const imports = locales.map((locale, index) => `import locale${index} from './${locale}.mjs';`);
+    const entries = locales.map((locale, index) => `  ${JSON.stringify(locale)}: locale${index},`);
+    return `${imports.join('\n')}\n\nexport default {\n${entries.join('\n')}\n};\n`;
   }
-  
-  return `${locales.map(l => `const ${l} = require('./${l}.js').default;`).join('\n')}
 
-module.exports = {
-  ${locales.join(',\n  ')}
-};
-`;
+  const accessor = format === 'json' ? '' : '.default';
+  const entries = locales.map(
+    locale => `  ${JSON.stringify(locale)}: require(${JSON.stringify(`./${locale}.${extension}`)})${accessor},`
+  );
+  return `module.exports = {\n${entries.join('\n')}\n};\n`;
 }
 
 async function calculateDirSize(dir: string): Promise<number> {

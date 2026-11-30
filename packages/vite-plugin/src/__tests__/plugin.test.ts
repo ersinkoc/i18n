@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { i18nPlugin } from '../index';
 
 describe('Vite I18n Plugin', () => {
@@ -32,19 +32,19 @@ describe('Vite I18n Plugin', () => {
     };
 
     expect(() => {
-      plugin.configResolved?.(mockConfig);
+      (plugin.configResolved as (config: unknown) => void)(mockConfig);
     }).not.toThrow();
   });
 
-  it('should handle buildStart', () => {
-    const plugin = i18nPlugin();
+  it('should handle buildStart without locale files', async () => {
+    const plugin = i18nPlugin({ localesDir: './does-not-exist' });
+    const error = vi.fn();
 
-    expect(() => {
-      plugin.buildStart?.({});
-    }).not.toThrow();
+    await (plugin.buildStart as (this: unknown, options: unknown) => Promise<void>).call({ error }, {});
+    expect(error).not.toHaveBeenCalled();
   });
 
-  it('should handle handleHotUpdate', () => {
+  it('ignores files outside the locales directory in handleHotUpdate', async () => {
     const plugin = i18nPlugin();
     const mockCtx = {
       file: '/test/locales/en.json',
@@ -56,8 +56,8 @@ describe('Vite I18n Plugin', () => {
       }
     };
 
-    expect(() => {
-      plugin.handleHotUpdate?.(mockCtx as any);
-    }).not.toThrow();
+    await expect(
+      (plugin.handleHotUpdate as (ctx: unknown) => Promise<unknown>)(mockCtx)
+    ).resolves.toBeUndefined();
   });
 });

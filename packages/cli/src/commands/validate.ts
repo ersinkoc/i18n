@@ -1,8 +1,8 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import { colors } from '../utils/colors.js';
-import { createSpinner } from '../utils/spinner.js';
 import { glob } from '../utils/glob.js';
+import { createSpinner } from '../utils/spinner.js';
 
 interface ValidateOptions {
   pattern: string;
@@ -78,6 +78,8 @@ export async function validate(options: ValidateOptions) {
       console.log(colors.green('✓ All translations are in sync!'));
     } else {
       console.log(colors.red('\n✗ Translation issues found:\n'));
+      // Non-zero exit status so CI jobs and pre-commit hooks fail on out-of-sync catalogs.
+      process.exitCode = 1;
       
       for (const [locale, issues] of Object.entries(results)) {
         console.log(colors.yellow(`${locale}:`));

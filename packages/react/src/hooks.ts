@@ -1,8 +1,8 @@
-import type { ExtractTranslationKeys, Messages, TranslationFunction } from '@oxog/i18n';
+import type { ExtractTranslationKeys, Messages, TranslationFunction, TranslationParams } from '@oxog/i18n';
 import { useCallback, useMemo } from 'react';
-import { useI18n } from './context';
+import { useI18n, useI18nSnapshot } from './context';
 
-export interface UseTranslationResult<TMessages extends Messages = Messages> {
+export interface UseTranslationResult<TMessages extends object = Messages> {
   t: TranslationFunction<TMessages>;
   locale: string;
   setLocale: (locale: string) => void;
@@ -11,18 +11,20 @@ export interface UseTranslationResult<TMessages extends Messages = Messages> {
   formatRelativeTime: (value: Date, baseDate?: Date) => string;
 }
 
-export function useTranslation<TMessages extends Messages = Messages>(
+export function useTranslation<TMessages extends object = Messages>(
   namespace?: string
 ): UseTranslationResult<TMessages> {
-  const i18n = useI18n<TMessages>();
+  const { i18n, snapshot } = useI18nSnapshot<TMessages>();
 
-  const t = useCallback<TranslationFunction<TMessages>>(
-    (key, ...args) => {
+  // `snapshot` changes with the locale and with lazily added messages, so `t` gets a new
+  // identity and memoized children/effects that depend on it re-render with new text.
+  const t = useCallback(
+    (key: string, ...args: [params?: TranslationParams]) => {
       const fullKey = namespace ? `${namespace}.${String(key)}` : String(key);
-      return i18n.t(fullKey as any, ...args);
+      return (i18n.t as (key: string, ...args: [params?: TranslationParams]) => string)(fullKey, ...args);
     },
-    [i18n, namespace]
-  );
+    [i18n, namespace, snapshot]
+  ) as unknown as TranslationFunction<TMessages>;
 
   const setLocale = useCallback((locale: string) => {
     i18n.setLocale(locale);
@@ -40,7 +42,7 @@ export function useTranslation<TMessages extends Messages = Messages>(
     return i18n.formatRelativeTime(value, baseDate);
   }, [i18n]);
 
-  return useMemo(
+  return useMemo<UseTranslationResult<TMessages>>(
     () => ({
       t,
       locale: i18n.locale,
@@ -49,7 +51,8 @@ export function useTranslation<TMessages extends Messages = Messages>(
       formatDate,
       formatRelativeTime,
     }),
-    [t, i18n.locale, setLocale, formatNumber, formatDate, formatRelativeTime]
+    // `t as unknown` avoids an expensive structural comparison of the generic `t` type.
+    [t as unknown, i18n.locale, setLocale, formatNumber, formatDate, formatRelativeTime]
   );
 }
 
@@ -61,7 +64,7 @@ export function useLocale(): [string, (locale: string) => void] {
   return [i18n.locale, setLocale];
 }
 
-export function useHasTranslation<TMessages extends Messages = Messages>() {
+export function useHasTranslation<TMessages extends object = Messages>() {
   const i18n = useI18n<TMessages>();
   
   return useCallback(

@@ -37,36 +37,51 @@ export async function glob(pattern: string, cwd = process.cwd()): Promise<string
   return results.sort();
 }
 
-function globToRegex(pattern: string): RegExp {
-  // Normalize path separators first - convert all to forward slashes
-  pattern = pattern.replace(/\\/g, '/');
-  
-  // Escape special regex characters except glob special characters
-  let regex = pattern
-    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-    .replace(/\*\*/g, '___DOUBLESTAR___')
-    .replace(/\*/g, '___STAR___')
-    .replace(/___DOUBLESTAR___/g, '.*')
-    .replace(/\?/g, '___QUESTION___');
-  
-  // Handle file extensions in braces like {js,ts,tsx}
-  regex = regex.replace(/\\\{([^}]+)\\\}/g, (_, group) => {
-    const options = group.split(',').join('|');
-    return `(${options})`;
-  });
-  
-  // Convert forward slashes to match both forward and back slashes
-  regex = regex.replace(/\//g, '[\\/\\\\]');
-  
-  // Now replace the placeholders with character classes that won't interfere with slash replacement
-  regex = regex
-    .replace(/___STAR___/g, '[^\\/\\\\]*')
-    .replace(/___QUESTION___/g, '[^\\/\\\\]');
-  
-  return new RegExp(`^${regex}$`);
+export function globToRegex(pattern: string): RegExp {
+  // Normalize separators and a leading "./" (paths are matched relative to cwd).
+  const normalized = pattern.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '');
+  let source = '';
+  for (let i = 0; i < normalized.length; i++) {
+    const char = normalized[i];
+    if (char === '*') {
+      if (normalized[i + 1] === '*') {
+        if (normalized[i + 2] === '/') {
+          // "**/" matches zero or more directories: src/**/*.ts matches src/a.ts too.
+          source += '(?:.*/)?';
+          i += 2;
+        } else {
+          source += '.*';
+          i += 1;
+        }
+      } else {
+        source += '[^/]*';
+      }
+    } else if (char === '?') {
+      source += '[^/]';
+    } else if (char === '{') {
+      const end = normalized.indexOf('}', i);
+      if (end === -1) {
+        source += '\\{';
+      } else {
+        const options = normalized
+          .slice(i + 1, end)
+          .split(',')
+          .map(option => option.replace(/[.+^$()|[\]\\]/g, '\\$&'));
+        source += `(?:${options.join('|')})`;
+        i = end;
+      }
+    } else {
+      source += char.replace(/[.+^$()|[\]\\{}]/g, '\\$&');
+    }
+  }
+  return new RegExp(`^${source}$`);
 }
 
-function shouldDescend(pattern: string, currentPath: string): boolean {
+function shouldDescend(rawPattern: string, currentPath: string): boolean {
+  const pattern = rawPattern.replace(/\\/g, '/').replace(/^(?:\.\/)+/, '');
+  // Never walk into dependency folders unless the pattern asks for them explicitly.
+  if (/(^|[\\/])node_modules$/.test(currentPath) && !pattern.includes('node_modules')) return false;
+
   // If pattern contains **, we should descend into all directories
   if (pattern.includes('**')) return true;
   

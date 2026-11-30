@@ -1,0 +1,92 @@
+name: Publish to npm
+
+# Publishes the four workspace packages with npm Trusted Publishing (OIDC): no NPM_TOKEN
+# secret is used. One-time setup on npmjs.com → each package → Settings → Trusted Publisher:
+#   GitHub Actions · ersinkoc · i18n · publish.yml
+#
+# Release: `pnpm changeset` + `pnpm version-packages` (all packages share one version),
+# commit, push, then run this workflow manually with that version.
+#
+# Releases are currently published from a maintainer machine; run this manually once
+# npm trusted publishing is configured for the packages.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish (must match every packages/*/package.json)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write # OIDC for npm trusted publishing and provenance
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Trusted publishing needs npm >= 11.5.1, bundled with Node 24.
+          node-version: '24.x'
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Check the release version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const requested = process.env.RELEASE_VERSION.replace(/^v/, "");
+            for (const dir of fs.readdirSync("packages")) {
+              const { name, version, private: isPrivate } = require(`./packages/${dir}/package.json`);
+              if (!isPrivate && version !== requested) {
+                console.error(`Requested ${requested}, but ${name} is ${version}.`);
+                process.exit(1);
+              }
+            }
+          '
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run prepublishOnly
+
+      - name: Pack the verified builds
+        id: pack
+        shell: bash
+        run: |
+          pack_dir="$(mktemp -d)"
+          # pnpm pack rewrites workspace:^ ranges to real versions.
+          for dir in packages/core packages/react packages/vite-plugin packages/cli; do
+            (cd "$dir" && pnpm pack --pack-destination "$pack_dir")
+          done
+          printf 'dir=%s\n' "$pack_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the archives (core first)
+        env:
+          PACK_DIR: ${{ steps.pack.outputs.dir }}
+        shell: bash
+        run: |
+          version="$(node -p 'require("./packages/core/package.json").version')"
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac
+          for name in oxog-i18n oxog-i18n-react oxog-i18n-vite oxog-i18n-cli; do
+            package="@oxog/${name#oxog-}"
+            if npm view "$package@$version" version >/dev/null 2>&1; then
+              echo "$package@$version is already published"
+              continue
+            fi
+            npm publish "$PACK_DIR/$name-$version.tgz" --ignore-scripts --access public --provenance --tag "$tag"
+          done

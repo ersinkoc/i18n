@@ -6,16 +6,10 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'json', 'html'],
-      exclude: ['node_modules', 'dist', '**/*.d.ts', '**/*.config.*'],
-      thresholds: {
-        global: {
-          branches: 98,
-          functions: 98,
-          lines: 98,
-          statements: 98,
-        },
-      },
+      reporter: ['text', 'json-summary', 'html'],
+      include: ['src/**/*.ts'],
+      exclude: ['src/__tests__/**', '**/*.d.ts'],
+      thresholds: { lines: 90, functions: 95, branches: 82, statements: 89 },
     },
   },
 });

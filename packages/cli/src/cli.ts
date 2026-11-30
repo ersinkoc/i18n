@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-import { createCommander } from './utils/commander.js';
 import { compile } from './commands/compile.js';
 import { extract } from './commands/extract.js';
 import { init } from './commands/init.js';
 import { stats } from './commands/stats.js';
 import { sync } from './commands/sync.js';
 import { validate } from './commands/validate.js';
+import { createCommander } from './utils/commander.js';
+import { readVersion } from './version.js';
 
 // Global error handler
 process.on('uncaughtException', (error) => {
@@ -28,7 +29,7 @@ try {
   const program = createCommander()
     .name('oxog-i18n')
     .description('CLI tool for @oxog/i18n')
-    .version('0.0.0');
+    .version(readVersion());
 
 program
   .command('init')
@@ -43,6 +44,7 @@ program
   .option('-p, --pattern <pattern>', 'Glob pattern for files', 'src/**/*.{ts,tsx,js,jsx}')
   .option('-o, --output <path>', 'Output directory for translations', './src/locales')
   .option('-l, --locales <locales>', 'Comma-separated list of locales', 'en')
+  .option('--prune', 'Remove keys that are no longer used in the source code')
   .action(extract);
 
 program

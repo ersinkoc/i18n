@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { colors } from '../utils/colors.js';
-import { createSpinner } from '../utils/spinner.js';
 import { createCommander } from '../utils/commander.js';
 import { glob } from '../utils/glob.js';
+import { createSpinner } from '../utils/spinner.js';
 
 describe('Colors', () => {
   it('should apply colors when supported', () => {

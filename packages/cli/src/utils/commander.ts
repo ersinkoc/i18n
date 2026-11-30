@@ -55,8 +55,16 @@ export class Commander {
 
   async parse(argv: string[] = process.argv): Promise<void> {
     const args = argv.slice(2);
-    
-    if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
+    const wantsHelp = args.includes('--help') || args.includes('-h');
+    const commandName = args[0];
+    const command = commandName === undefined ? undefined : this.commands.get(commandName);
+
+    if (command && wantsHelp) {
+      this.showCommandHelp(command);
+      return;
+    }
+
+    if (args.length === 0 || wantsHelp) {
       this.showHelp();
       return;
     }
@@ -65,9 +73,6 @@ export class Commander {
       console.log(this.programVersion);
       return;
     }
-    
-    const commandName = args[0];
-    const command = this.commands.get(commandName);
     
     if (!command) {
       console.error(colors.red(`Unknown command: ${commandName}`));
@@ -153,7 +158,7 @@ export class Commander {
 
     for (const part of parts) {
       // Remove value placeholders like <path> or [path] from flag
-      const trimmed = part.trim().replace(/\s*[<\[].*$/, '');
+      const trimmed = part.trim().replace(/\s*[<[].*$/, '');
       if (trimmed.startsWith('--')) {
         longFlag = trimmed;
       } else if (trimmed.startsWith('-')) {
@@ -168,15 +173,32 @@ export class Commander {
     const [, longFlag] = this.parseFlags(flags);
     if (longFlag) {
       // Remove -- prefix and <value> or [value] suffix, then convert dashes to underscores
-      return longFlag.replace(/^--/, '').replace(/\s*[<\[].*$/, '').replace(/-/g, '_');
+      return longFlag.replace(/^--/, '').replace(/\s*[<[].*$/, '').replace(/-/g, '_');
     }
     
     const [shortFlag] = this.parseFlags(flags);
-    return shortFlag!.replace(/^-/, '').replace(/\s*[<\[].*$/, '');
+    return shortFlag!.replace(/^-/, '').replace(/\s*[<[].*$/, '');
   }
 
   private isBooleanOption(option: CommandOption): boolean {
     return !option.flags.includes('<') && !option.flags.includes('[');
+  }
+
+  private showCommandHelp(command: Command): void {
+    console.log(colors.bold(`${this.programName} ${command.name}`));
+    if (command.description) {
+      console.log(command.description);
+    }
+    console.log();
+    console.log(colors.bold('Usage:'));
+    console.log(`  ${this.programName} ${command.name} [options]`);
+    console.log();
+    console.log(colors.bold('Options:'));
+    for (const option of command.options) {
+      const defaultText = option.defaultValue !== undefined ? ` (default: ${JSON.stringify(option.defaultValue)})` : '';
+      console.log(`  ${option.flags.padEnd(30)} ${option.description}${defaultText}`);
+    }
+    console.log(`  ${'-h, --help'.padEnd(30)} Show help`);
   }
 
   private showHelp(): void {

@@ -1,6 +1,6 @@
-import type { I18nPlugin } from './types';
 import { createICUPlugin } from './plugins/icu';
 import { createMarkdownPlugin } from './plugins/markdown';
+import type { I18nPlugin } from './types';
 
 /**
  * Markdown plugin for basic markdown syntax transformation.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { createI18n } from '../core';
-import type { I18nConfig, I18nInstance, Messages } from '../types';
+import type { I18nConfig, Messages } from '../types';
 
 interface TestMessages extends Messages {
   'simple': 'Simple text';
@@ -1137,7 +1137,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
       
       const postprocessPlugin = {
         name: 'postprocess',
-        afterLoad: (locale: string, messages: any) => {
+        afterLoad: (locale: string, _messages: any) => {
           afterLoadCalled = true;
           afterLoadLocale = locale;
         }

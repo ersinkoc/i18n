@@ -1,8 +1,8 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import { colors } from '../utils/colors.js';
-import { createSpinner } from '../utils/spinner.js';
 import { createPrompts } from '../utils/prompts.js';
+import { createSpinner } from '../utils/spinner.js';
 
 interface SyncOptions {
   source: string;
@@ -136,7 +136,7 @@ function syncTranslations(source: any, target: any): SyncResult {
     const result = { ...tgt };
     
     for (const [key, value] of Object.entries(src)) {
-      if (!(key in result)) {
+      if (!Object.prototype.hasOwnProperty.call(result, key)) {
         // New key
         result[key] = value;
         if (typeof value === 'string') {

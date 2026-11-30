@@ -1,10 +1,10 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act, renderHook } from '@testing-library/react';
-import React from 'react';
 import { createI18n } from '@oxog/i18n';
+import { render, screen, act } from '@testing-library/react';
+import React from 'react';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { T, NumberFormat, DateFormat, RelativeTime } from '../components';
 import { I18nProvider, useI18nContext, useI18n } from '../context';
-import { useTranslation, useLocale, useHasTranslation } from '../hooks';
-import { T, Trans, NumberFormat, DateFormat, RelativeTime } from '../components';
+import { useTranslation } from '../hooks';
 
 // Mock the context module
 vi.mock('../context', async () => {
@@ -320,7 +320,7 @@ describe('Line-by-Line Test Coverage - React Package', () => {
         return <div data-testid="locale">{i18nInstance.locale}</div>;
       };
       
-      const { rerender } = render(
+      render(
         <I18nProvider i18n={i18n}>
           <TestComponent />
         </I18nProvider>

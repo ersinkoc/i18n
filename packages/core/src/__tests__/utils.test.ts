@@ -85,7 +85,7 @@ describe('getNestedValue', () => {
 
 describe('getPluralForm', () => {
   it('should handle English plurals', () => {
-    expect(getPluralForm('en', 0)).toBe('zero');
+    expect(getPluralForm('en', 0)).toBe('other'); // CLDR: English has no zero category
     expect(getPluralForm('en', 1)).toBe('one');
     expect(getPluralForm('en', 2)).toBe('other');
     expect(getPluralForm('en', 100)).toBe('other');

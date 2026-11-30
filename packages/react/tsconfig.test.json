@@ -1,0 +1,29 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "types": [
+      "vitest/globals",
+      "node"
+    ],
+    "paths": {
+      "@oxog/i18n": [
+        "../core/src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "*.config.ts"
+  ],
+  "exclude": [
+    "dist",
+    "node_modules",
+    "src/__tests__/components.test.tsx",
+    "src/__tests__/hooks.test.tsx",
+    "src/__tests__/line-by-line.test.tsx"
+  ],
+  "//": "Legacy suites listed in exclude predate typed tests (they pass invalid input on purpose); new tests must type-check."
+}

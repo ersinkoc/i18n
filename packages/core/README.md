@@ -1,250 +1,133 @@
 # @oxog/i18n
 
-A modern, lightweight, and framework-agnostic internationalization library with TypeScript support.
-
-## Features
-
-- 🚀 **Lightweight**: Small bundle size with zero dependencies
-- 🔥 **Fast**: Optimized performance with memoization
-- 🌐 **Framework Agnostic**: Works with any JavaScript framework
-- 📦 **TypeScript First**: Full TypeScript support with type safety
-- 🔌 **Extensible**: Plugin system for custom functionality
-- 🎯 **Simple API**: Easy to learn and use
-- 💾 **Flexible Storage**: Support for multiple locale loading strategies
+A small, dependency-free and framework-agnostic internationalization library with
+TypeScript key checking, CLDR plural rules, fallback locales and an optional ICU
+MessageFormat plugin.
 
 ## Installation
 
 ```bash
 npm install @oxog/i18n
-# or
-pnpm add @oxog/i18n
-# or
-yarn add @oxog/i18n
 ```
 
-## Quick Start
+Ships ESM and CommonJS builds with matching type declarations. Node.js 18+ and modern
+browsers (it relies on `Intl.PluralRules`, `Intl.NumberFormat` and `structuredClone`).
 
-```typescript
+## Quick start
+
+```ts
 import { createI18n } from '@oxog/i18n';
 
-// Create i18n instance
 const i18n = createI18n({
   locale: 'en',
   fallbackLocale: 'en',
   messages: {
-    en: {
-      greeting: 'Hello, {name}!',
-      messages: {
-        welcome: 'Welcome to our app'
-      }
-    },
-    es: {
-      greeting: '¡Hola, {name}!',
-      messages: {
-        welcome: 'Bienvenido a nuestra aplicación'
-      }
-    }
-  }
+    en: { greeting: 'Hello, {{name}}!', messages: { welcome: 'Welcome to our app' } },
+    es: { greeting: '¡Hola, {{name}}!', messages: { welcome: 'Bienvenido a nuestra aplicación' } },
+  },
 });
 
-// Use translations
-console.log(i18n.t('greeting', { name: 'World' })); // Hello, World!
-console.log(i18n.t('messages.welcome')); // Welcome to our app
+i18n.t('greeting', { name: 'World' }); // "Hello, World!"
+i18n.t('messages.welcome');            // "Welcome to our app"
 
-// Change locale
 i18n.setLocale('es');
-console.log(i18n.t('greeting', { name: 'Mundo' })); // ¡Hola, Mundo!
+i18n.t('greeting', { name: 'Mundo' }); // "¡Hola, Mundo!"
 ```
 
-## API Reference
+## Options
 
-### `createI18n(options)`
+| Option | Description |
+| --- | --- |
+| `locale` | Active locale (required). |
+| `fallbackLocale` | Catalog used when a key is missing in the active locale. |
+| `messages` | `{ [locale]: catalog }`; catalogs may nest objects (`user.profile.title`). |
+| `plugins` | Plugins such as `icuPlugin` or `markdownPlugin`. |
+| `pluralizationRules` | Custom rules per locale or language, e.g. `{ ar: count => ... }`. |
+| `formats` | Named `Intl.NumberFormat` / `Intl.DateTimeFormat` options (`{{value:number}}`). |
+| `warnOnMissingTranslations` | Log missing keys outside production. |
+| `onError` | Called with errors from plugins, formatters and listeners. |
 
-Creates a new i18n instance.
+A missing key returns the key itself. Lookups only use own string values: nested groups,
+`constructor`, `toString` and other `Object.prototype` members are never returned as
+translations, and `__proto__` keys in loaded JSON cannot modify `Object.prototype`.
 
-#### Options
+## Interpolation
 
-- `locale`: Current locale (default: 'en')
-- `fallbackLocale`: Fallback locale when translation is missing
-- `messages`: Translation messages object
-- `plugins`: Array of plugins to use
-- `interpolation`: Custom interpolation options
-- `missing`: Custom missing translation handler
+`{{name}}` placeholders are replaced with the matching parameter; unknown placeholders are
+left as they are. `t()` returns plain text and does not escape HTML: render it as text (React
+does) or escape it before inserting it as HTML.
 
-### Instance Methods
+## Pluralization
 
-#### `t(key, params?, options?)`
+Pass `count` and group the forms under the key. Categories follow the CLDR rules of the
+catalog's language via `Intl.PluralRules` (`zero`, `one`, `two`, `few`, `many`, `other`), so
+Russian, Polish, Arabic, Welsh and every other language select the right form. An explicit
+`zero` form is used for `count: 0` when present, and `other` is the last resort.
 
-Get a translation for the given key.
-
-```typescript
-i18n.t('greeting', { name: 'Alice' });
-i18n.t('user.profile.title');
-```
-
-#### `setLocale(locale)`
-
-Change the current locale.
-
-```typescript
-i18n.setLocale('fr');
-```
-
-#### `getLocale()`
-
-Get the current locale.
-
-```typescript
-const currentLocale = i18n.getLocale(); // 'en'
-```
-
-#### `hasTranslation(key, locale?)`
-
-Check if a translation exists.
-
-```typescript
-if (i18n.hasTranslation('feature.title')) {
-  // Translation exists
-}
-```
-
-#### `addMessages(locale, messages)`
-
-Add translations for a locale.
-
-```typescript
-i18n.addMessages('de', {
-  greeting: 'Hallo, {name}!'
-});
-```
-
-## Advanced Features
-
-### Interpolation
-
-```typescript
-// Basic interpolation
-i18n.t('greeting', { name: 'World' }); // Hello, World!
-
-// Custom interpolation pattern
+```ts
 const i18n = createI18n({
-  interpolation: {
-    prefix: '{{',
-    suffix: '}}'
-  }
+  locale: 'ru',
+  messages: {
+    ru: { apples: { one: '{{count}} яблоко', few: '{{count}} яблока', many: '{{count}} яблок', other: '{{count}} яблока' } },
+  },
 });
+i18n.t('apples', { count: 21 }); // "21 яблоко"
+i18n.t('apples', { count: 5 });  // "5 яблок"
 ```
 
-### Pluralization
+When the text comes from the fallback catalog, the fallback language's rules are used.
 
-```typescript
-const messages = {
-  items: {
-    zero: 'No items',
-    one: 'One item',
-    other: '{count} items'
-  }
-};
+## ICU MessageFormat plugin
 
-i18n.t('items', { count: 0 }); // No items
-i18n.t('items', { count: 1 }); // One item
-i18n.t('items', { count: 5 }); // 5 items
-```
-
-### Plugins
-
-```typescript
+```ts
 import { createI18n, icuPlugin } from '@oxog/i18n';
 
 const i18n = createI18n({
   locale: 'en',
   plugins: [icuPlugin],
   messages: {
-    en: {
-      greeting: 'Hello, {name}! You have {count, plural, =0 {no messages} =1 {one message} other {# messages}}.'
-    }
-  }
+    en: { inbox: 'Hello, {name}! You have {count, plural, =0 {no messages} one {# message} other {# messages}}.' },
+  },
 });
 
-i18n.t('greeting', { name: 'Ada', count: 2 });
+i18n.t('inbox', { name: 'Ada', count: 2 }); // "Hello, Ada! You have 2 messages."
 ```
 
-The ICU plugin supports named arguments, plural and ordinal categories, exact numeric
-selectors, offsets, and nested select branches. Plural categories and `#` use the
-language of the message, including messages from the fallback catalog. The existing
-`{{name}}` interpolation is also available.
+Supports named arguments, `plural`/`selectordinal` with exact selectors and `offset`, and
+nested `select`. `{{name}}` interpolation keeps working.
 
-### Missing Translations
+## Instance API
 
-```typescript
-const i18n = createI18n({
-  missing: (key, locale) => {
-    console.warn(`Missing translation: ${key} for locale: ${locale}`);
-    return key; // Return the key as fallback
-  }
-});
-```
+- `t(key, params?)` – translate.
+- `setLocale(locale)`, `getLocale()`, `locale`, `fallbackLocale`.
+- `hasTranslation(key, locale?)` – whether a string exists for the key.
+- `addMessages(locale, messages)` – deep-merge messages (e.g. after a lazy `import()`).
+- `subscribe(listener)` – called after a locale switch and after `addMessages()` for the
+  active or fallback locale; returns an unsubscribe function. `revision` increments on each
+  such change.
+- `addPlugin(plugin)`, `removePlugin(name)`.
+- `formatNumber(value, format?)`, `formatDate(date, format?)`, `formatRelativeTime(date, base?)`.
 
-## TypeScript Support
+## TypeScript
 
-```typescript
-// Define your message schema
-type MessageSchema = {
+Catalog types may be inferred, declared as `type`s or plain `interface`s, and nested:
+
+```ts
+interface MessageSchema {
   greeting: string;
-  user: {
-    profile: {
-      title: string;
-      description: string;
-    };
-  };
-};
+  user: { profile: { title: string; description: string } };
+}
 
-// Create typed i18n instance
-const i18n = createI18n<MessageSchema>({
-  locale: 'en',
-  messages: {
-    en: {
-      greeting: 'Hello!',
-      user: {
-        profile: {
-          title: 'Profile',
-          description: 'User profile page'
-        }
-      }
-    }
-  }
-});
+const i18n = createI18n<MessageSchema>({ locale: 'en', messages: { en: { /* ... */ } as MessageSchema } });
 
-// Now you get full type safety
-i18n.t('greeting'); // ✅ Valid
-i18n.t('user.profile.title'); // ✅ Valid
-i18n.t('invalid.key'); // ❌ TypeScript error
+i18n.t('greeting');           // ✅
+i18n.t('user.profile.title'); // ✅
+i18n.t('invalid.key');        // ❌ type error
 ```
 
-## Performance
-
-The library is optimized for performance with:
-
-- Memoization of translation lookups
-- Efficient message traversal
-- Minimal bundle size
-- No runtime dependencies
-
-## Browser Support
-
-- Modern browsers (Chrome, Firefox, Safari, Edge)
-- Node.js 18+
+With `as const` catalogs, placeholders become required parameters
+(`'Hi {{name}}'` requires `{ name }`, `{{n:number}}` requires a number).
 
 ## License
 
 MIT © Ersin Koç
-
-## Contributing
-
-Contributions are welcome! Please read our [Contributing Guide](https://github.com/ersinkoc/i18n/blob/main/CONTRIBUTING.md) for details.
-
-## Links
-
-- [GitHub Repository](https://github.com/ersinkoc/i18n)
-- [NPM Package](https://www.npmjs.com/package/@oxog/i18n)
-- [Documentation](https://github.com/ersinkoc/i18n#readme)

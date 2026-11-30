@@ -1,10 +1,15 @@
 import type { TranslationParams, TranslationValue } from './types';
 
+/**
+ * Replaces `{{name}}` / `{{name:format}}` placeholders with `params`. When `escape` is given
+ * (e.g. by a plugin that produces HTML), every inserted value is passed through it.
+ */
 export function interpolate(
   template: string,
   params: TranslationParams,
   formatters?: Map<string, (value: TranslationValue, format?: string, locale?: string) => string>,
-  locale?: string
+  locale?: string,
+  escape?: (value: string) => string
 ): string {
   if (typeof template !== 'string') {
     return String(template);
@@ -12,61 +17,9 @@ export function interpolate(
   
   try {
     return template.replace(/\{\{([^}]+)\}\}/g, (match, key) => {
-      try {
-        const [paramKey, format] = key.trim().split(':').map((s: string) => s.trim());
-        
-        if (!(paramKey in params)) {
-          if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-            console.warn(`[i18n] Missing translation parameter: ${paramKey}`);
-          }
-          return match; // Return original placeholder for missing parameters
-        }
-        
-        const value = params[paramKey];
-        
-        if (format && formatters?.has(format)) {
-          try {
-            const formatter = formatters.get(format);
-            if (!formatter) {
-              return String(value);
-            }
-            const formatted = formatter(value, key.includes(':') ? key.split(':').slice(1).join(':') : undefined, locale);
-            // Validate formatter returns a string
-            if (typeof formatted !== 'string') {
-              if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-                console.error(`[i18n] Formatter '${format}' must return a string, got ${typeof formatted}`);
-              }
-              return String(value);
-            }
-            return formatted;
-          } catch (error) {
-            if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-              console.error(`[i18n] Formatter error for ${format}:`, error);
-            }
-            return String(value);
-          }
-        }
-        
-        if (value === null || value === undefined) {
-          return '';
-        }
-        
-        if (value instanceof Date) {
-          // Use the provided locale parameter for locale-aware formatting
-          return value.toLocaleDateString(locale || 'en-US', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit'
-          });
-        }
-        
-        return String(value);
-      } catch (error) {
-        if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-          console.error('[i18n] Parameter interpolation error:', error);
-        }
-        return match;
-      }
+      const replacement = replacePlaceholder(key);
+      if (replacement === undefined) return match;
+      return escape ? escape(replacement) : replacement;
     });
   } catch (error) {
     if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
@@ -74,9 +27,67 @@ export function interpolate(
     }
     return template;
   }
+
+  function replacePlaceholder(key: string): string | undefined {
+    try {
+      const [paramKey, format] = key.trim().split(':').map((s: string) => s.trim());
+      
+      if (!Object.prototype.hasOwnProperty.call(params, paramKey)) {
+        if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+          console.warn(`[i18n] Missing translation parameter: ${paramKey}`);
+        }
+        return undefined; // Keep the original placeholder for missing parameters
+      }
+      
+      const value = params[paramKey];
+      
+      if (format && formatters?.has(format)) {
+        try {
+          const formatter = formatters.get(format);
+          if (!formatter) {
+            return String(value);
+          }
+          const formatted = formatter(value, key.includes(':') ? key.split(':').slice(1).join(':') : undefined, locale);
+          // Validate formatter returns a string
+          if (typeof formatted !== 'string') {
+            if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+              console.error(`[i18n] Formatter '${format}' must return a string, got ${typeof formatted}`);
+            }
+            return String(value);
+          }
+          return formatted;
+        } catch (error) {
+          if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+            console.error(`[i18n] Formatter error for ${format}:`, error);
+          }
+          return String(value);
+        }
+      }
+      
+      if (value === null || value === undefined) {
+        return '';
+      }
+      
+      if (value instanceof Date) {
+        // Use the provided locale parameter for locale-aware formatting
+        return value.toLocaleDateString(locale || 'en-US', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        });
+      }
+      
+      return String(value);
+    } catch (error) {
+      if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+        console.error('[i18n] Parameter interpolation error:', error);
+      }
+      return undefined;
+    }
+  }
 }
 
-export function deepMerge<T extends Record<string, any>>(
+export function deepMerge<T extends object>(
   target: T,
   source: Partial<T>
 ): T {
@@ -89,7 +100,7 @@ export function deepMerge<T extends Record<string, any>>(
   }
 
   try {
-    const result = { ...target };
+    const result: Record<string, unknown> = { ...(target as Record<string, unknown>) };
 
     for (const key in source) {
       // SECURITY: Protect against prototype pollution
@@ -110,25 +121,26 @@ export function deepMerge<T extends Record<string, any>>(
         continue;
       }
 
-      if (source[key] !== undefined) {
-        const value = source[key];
+      const value: unknown = source[key];
+      if (value !== undefined) {
         if (
           typeof value === 'object' &&
           value !== null &&
           !Array.isArray(value) &&
-          !((value as object) instanceof Date)
+          !(value instanceof Date)
         ) {
+          const existing = result[key];
           result[key] = deepMerge(
-            result[key] || ({} as any),
-            value as any
-          ) as any;
+            existing && typeof existing === 'object' ? (existing as object) : {},
+            value as Partial<object>
+          );
         } else {
-          result[key] = value as any;
+          result[key] = value;
         }
       }
     }
 
-    return result;
+    return result as T;
   } catch (error) {
     if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
       console.error('[i18n] DeepMerge error:', error);
@@ -138,7 +150,7 @@ export function deepMerge<T extends Record<string, any>>(
 }
 
 export function getNestedValue<T>(
-  obj: Record<string, any>,
+  obj: Record<string, unknown>,
   path: string
 ): T | undefined {
   if (!obj || typeof obj !== 'object' || !path || typeof path !== 'string') {
@@ -147,11 +159,11 @@ export function getNestedValue<T>(
   
   try {
     const keys = path.split('.');
-    let current = obj;
+    let current: unknown = obj;
     
     for (const key of keys) {
-      if (current && typeof current === 'object' && key in current) {
-        current = current[key];
+      if (current && typeof current === 'object' && Object.prototype.hasOwnProperty.call(current, key)) {
+        current = (current as Record<string, unknown>)[key];
       } else {
         return undefined;
       }
@@ -207,6 +219,11 @@ export function createCache<T>(options?: CacheOptions): {
   };
 }
 
+/**
+ * @deprecated Kept for backwards compatibility. Plural categories are now resolved with
+ * `Intl.PluralRules` (CLDR), which covers every locale; these hand-written rules are no
+ * longer used by `getPluralForm` or `createI18n`.
+ */
 export const defaultPluralRules: Record<string, (count: number) => string> = {
   en: (count: number) => {
     if (count === 0) return 'zero';
@@ -231,12 +248,44 @@ export const defaultPluralRules: Record<string, (count: number) => string> = {
   zh: () => 'other',
 };
 
+const pluralRulesCache = new Map<string, Intl.PluralRules>();
+
+function pluralRulesFor(locale: string): Intl.PluralRules {
+  let rules = pluralRulesCache.get(locale);
+  if (!rules) {
+    try {
+      const tag = locale.replace(/_/g, '-');
+      // Unsupported locales use English rules instead of the runtime's default locale,
+      // so results do not depend on the machine the code runs on.
+      rules = new Intl.PluralRules(Intl.PluralRules.supportedLocalesOf(tag).length > 0 ? tag : 'en');
+    } catch {
+      rules = new Intl.PluralRules('en');
+    }
+    pluralRulesCache.set(locale, rules);
+  }
+  return rules;
+}
+
+/**
+ * Returns the CLDR plural category (`zero`, `one`, `two`, `few`, `many` or `other`)
+ * for `count` in `locale`.
+ *
+ * Custom rules are looked up by the exact locale first and then by its language
+ * subtag (`pt-BR` → `pt`); otherwise `Intl.PluralRules` decides.
+ */
 export function getPluralForm(
   locale: string,
   count: number,
   customRules?: Record<string, (count: number) => string>
 ): string {
-  const rules = customRules || defaultPluralRules;
-  const rule = rules[locale] || rules.en;
-  return rule(count);
+  if (customRules) {
+    const language = locale.split(/[-_]/)[0];
+    const rule = Object.prototype.hasOwnProperty.call(customRules, locale)
+      ? customRules[locale]
+      : Object.prototype.hasOwnProperty.call(customRules, language)
+        ? customRules[language]
+        : undefined;
+    if (typeof rule === 'function') return rule(count);
+  }
+  return pluralRulesFor(locale).select(count);
 }

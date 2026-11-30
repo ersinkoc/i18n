@@ -1,8 +1,8 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import { colors } from '../utils/colors.js';
-import { createSpinner } from '../utils/spinner.js';
 import { glob } from '../utils/glob.js';
+import { createSpinner } from '../utils/spinner.js';
 
 interface StatsOptions {
   path: string;

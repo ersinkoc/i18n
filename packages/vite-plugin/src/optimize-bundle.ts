@@ -50,15 +50,15 @@ export function optimizeBundle(
 }
 
 function filterTranslations(
-  translations: any,
+  translations: unknown,
   usedKeys: Set<string>,
   prefix = ''
-): any {
+): unknown {
   if (typeof translations !== 'object' || translations === null) {
     return translations;
   }
   
-  const result: any = {};
+  const result: Record<string, unknown> = {};
   
   for (const [key, value] of Object.entries(translations)) {
     const fullKey = prefix ? `${prefix}.${key}` : key;
@@ -69,7 +69,7 @@ function filterTranslations(
       
       if (hasUsedNestedKeys || usedKeys.has(fullKey)) {
         const filtered = filterTranslations(value, usedKeys, fullKey);
-        if (Object.keys(filtered).length > 0) {
+        if (Object.keys(filtered as object).length > 0) {
           result[key] = filtered;
         }
       }

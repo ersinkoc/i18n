@@ -1,8 +1,8 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import { colors } from '../utils/colors.js';
-import { createSpinner } from '../utils/spinner.js';
 import { createPrompts } from '../utils/prompts.js';
+import { createSpinner } from '../utils/spinner.js';
 
 interface InitOptions {
   framework?: string;
@@ -94,12 +94,13 @@ export async function init(options: InitOptions) {
       : generateJavaScriptConfig(config);
     
     const configFileName = config.typescript ? 'i18n.config.ts' : 'i18n.config.js';
+    await fs.mkdir('./src', { recursive: true });
     await fs.writeFile(path.join('./src', configFileName), configContent);
     
     // Create types file if TypeScript
     if (config.typescript) {
       await fs.mkdir(path.join('./src/types'), { recursive: true });
-      const typesContent = generateTypes();
+      const typesContent = generateTypes(config);
       await fs.writeFile(path.join('./src/types', 'i18n.d.ts'), typesContent);
     }
     
@@ -123,63 +124,80 @@ export async function init(options: InitOptions) {
   }
 }
 
-// BUG-029 FIX: Moved helper functions outside of init() with proper closing brace
-function generateTypeScriptConfig(config: any): string {
+interface ProjectConfig {
+  framework?: string;
+  typescript?: boolean;
+  localesPath: string;
+  defaultLocale: string;
+  additionalLocales: string[];
+}
+
+/** Module specifier for `target` as imported from a file in `fromDir`. */
+function importPath(fromDir: string, target: string): string {
+  const relative = path.relative(fromDir, target).split(path.sep).join('/');
+  return relative.startsWith('.') ? relative : `./${relative}`;
+}
+
+function localeImports(config: ProjectConfig, configDir: string): { imports: string; entries: string } {
+  const locales = [config.defaultLocale, ...config.additionalLocales.filter(locale => locale !== config.defaultLocale)];
+  const imports = locales
+    .map((locale, index) => `import locale${index} from '${importPath(configDir, path.join(config.localesPath, `${locale}.json`))}';`)
+    .join('\n');
+  const entries = locales.map((locale, index) => `    ${JSON.stringify(locale)}: locale${index},`).join('\n');
+  return { imports, entries };
+}
+
+export function generateTypeScriptConfig(config: ProjectConfig, configDir = './src'): string {
   const framework = config.framework;
   const imports = [`import { createI18n } from '@oxog/i18n';`];
   
-  if (framework !== 'vanilla') {
+  if (framework && framework !== 'vanilla') {
     imports.push(`// import { I18nProvider } from '@oxog/i18n-${framework}';`);
   }
+  const locales = localeImports(config, configDir);
   
   return `${imports.join('\n')}
 import type { Messages } from './types/i18n';
-import en from '${config.localesPath}/en.json';
-${config.additionalLocales.map((locale: string) => `import ${locale} from '${config.localesPath}/${locale}.json';`).join('\n')}
+${locales.imports}
 
 export const i18n = createI18n<Messages>({
-  locale: '${config.defaultLocale}',
-  fallbackLocale: '${config.defaultLocale}',
+  locale: ${JSON.stringify(config.defaultLocale)},
+  fallbackLocale: ${JSON.stringify(config.defaultLocale)},
   messages: {
-    en,
-    ${config.additionalLocales.join(',\n    ')}
+${locales.entries}
   },
   warnOnMissingTranslations: process.env.NODE_ENV !== 'production',
 });
 `;
 }
 
-function generateJavaScriptConfig(config: any): string {
+export function generateJavaScriptConfig(config: ProjectConfig, configDir = './src'): string {
   const framework = config.framework;
   const imports = [`import { createI18n } from '@oxog/i18n';`];
   
-  if (framework !== 'vanilla') {
+  if (framework && framework !== 'vanilla') {
     imports.push(`// import { I18nProvider } from '@oxog/i18n-${framework}';`);
   }
+  const locales = localeImports(config, configDir);
   
   return `${imports.join('\n')}
-import en from '${config.localesPath}/en.json';
-${config.additionalLocales.map((locale: string) => `import ${locale} from '${config.localesPath}/${locale}.json';`).join('\n')}
+${locales.imports}
 
 export const i18n = createI18n({
-  locale: '${config.defaultLocale}',
-  fallbackLocale: '${config.defaultLocale}',
+  locale: ${JSON.stringify(config.defaultLocale)},
+  fallbackLocale: ${JSON.stringify(config.defaultLocale)},
   messages: {
-    en,
-    ${config.additionalLocales.join(',\n    ')}
+${locales.entries}
   },
   warnOnMissingTranslations: process.env.NODE_ENV !== 'production',
 });
 `;
 }
 
-function generateTypes(): string {
-  return `import type enMessages from '../locales/en.json';
+export function generateTypes(config: ProjectConfig, typesDir = './src/types'): string {
+  const source = importPath(typesDir, path.join(config.localesPath, `${config.defaultLocale}.json`));
+  return `import type sourceMessages from '${source}';
 
-export type Messages = typeof enMessages;
-
-declare module '@oxog/i18n' {
-  interface CustomMessages extends Messages {}
-}
+export type Messages = typeof sourceMessages;
 `;
 }

@@ -32,9 +32,15 @@ function sanitizeHref(href: string): string {
   return escapeHtml(href);
 }
 
+/**
+ * Converts `**bold**`, `*italic*`, `` `code` `` and `[text](url)` to HTML and escapes the
+ * rest of the message. Interpolated `{{values}}` are HTML-escaped too. Register it after
+ * `icuPlugin` so ICU arguments are escaped as part of the message.
+ */
 export function createMarkdownPlugin(): I18nPlugin {
   return {
     name: 'markdown',
+    escapeValue: escapeHtml,
     transform: (_key, value, _params, _locale) => {
       // Simple markdown transformations with XSS protection
       // We need to be careful not to double-escape

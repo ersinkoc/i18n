@@ -1,10 +1,12 @@
 import type {
+  DeepPartial,
   I18nConfig,
   I18nInstance,
   I18nPlugin,
   LocaleCode,
   Messages,
   TranslationFunction,
+  TranslationKey,
   TranslationParams,
   TranslationValue,
 } from './types';
@@ -16,7 +18,7 @@ import {
   interpolate,
 } from './utils';
 
-export function createI18n<TMessages extends Messages = Messages>(
+export function createI18n<TMessages extends object = Messages>(
   config: I18nConfig<TMessages>
 ): I18nInstance<TMessages> {
   // Validate config
@@ -66,6 +68,18 @@ export function createI18n<TMessages extends Messages = Messages>(
   const plugins = [...(config.plugins || [])];
   const listeners = new Set<(locale: LocaleCode) => void>();
   const translationCache = createCache<string>();
+  let revision = 0;
+
+  const notify = (): void => {
+    revision++;
+    listeners.forEach(listener => {
+      try {
+        listener(currentLocale);
+      } catch (error) {
+        handleError(error, 'Locale change listener');
+      }
+    });
+  };
 
   // Helper function for consistent error handling
   const handleError = (error: unknown, context: string): void => {
@@ -124,18 +138,47 @@ export function createI18n<TMessages extends Messages = Messages>(
   });
   
   function getMessage(key: string, locale: LocaleCode): string | undefined {
-    const localeMessages = messages[locale];
-    if (!localeMessages) return undefined;
-    
-    // First try direct key access (for flat keys like 'user.role.admin')
-    if (key in localeMessages) {
-      return localeMessages[key] as string;
-    }
-    
-    // Then try nested access (for nested objects like user.role.admin)
-    return getNestedValue<string>(localeMessages, key);
+    if (!Object.prototype.hasOwnProperty.call(messages, locale)) return undefined;
+    const localeMessages = messages[locale] as Record<string, unknown> | undefined;
+    if (!localeMessages || typeof localeMessages !== 'object') return undefined;
+
+    // First try direct key access (for flat keys like 'user.role.admin'),
+    // then nested access (for nested objects like { user: { role: { admin } } }).
+    // Only own string values count: nested groups and Object.prototype members
+    // ('constructor', 'toString', ...) are not translations.
+    const value = Object.prototype.hasOwnProperty.call(localeMessages, key)
+      ? localeMessages[key]
+      : getNestedValue<unknown>(localeMessages, key);
+    return typeof value === 'string' ? value : undefined;
   }
-  
+
+  function resolveMessage(
+    key: string,
+    params: TranslationParams | undefined,
+    locale: LocaleCode
+  ): { message: string; messageLocale: LocaleCode } | undefined {
+    const locales = fallbackLocale && fallbackLocale !== locale ? [locale, fallbackLocale] : [locale];
+    const count = params && Object.prototype.hasOwnProperty.call(params, 'count') ? params.count : undefined;
+
+    for (const candidate of locales) {
+      if (typeof count === 'number') {
+        // Explicit zero form first (a common convention), then the CLDR category of the
+        // catalog's own language, then the mandatory "other" form.
+        const forms = new Set<string>();
+        if (count === 0) forms.add('zero');
+        forms.add(getPluralForm(candidate, count, config.pluralizationRules));
+        forms.add('other');
+        for (const form of forms) {
+          const pluralMessage = getMessage(`${key}.${form}`, candidate);
+          if (pluralMessage) return { message: pluralMessage, messageLocale: candidate };
+        }
+      }
+      const message = getMessage(key, candidate);
+      if (message) return { message, messageLocale: candidate };
+    }
+    return undefined;
+  }
+
   function translate(
     key: string,
     params?: TranslationParams,
@@ -175,49 +218,23 @@ export function createI18n<TMessages extends Messages = Messages>(
 
       const cacheKey = `${locale}:${key}:${paramKey}`;
       const cached = translationCache.get(cacheKey);
-      if (cached) return cached;
-      
-      let message = getMessage(key, locale);
-      let messageLocale = locale;
-      
-      // Try fallback locale
-      if (!message && fallbackLocale && locale !== fallbackLocale) {
-        message = getMessage(key, fallbackLocale);
-        messageLocale = fallbackLocale;
-      }
-      
-      // Handle pluralization before checking if message exists
-      if (params && 'count' in params && typeof params.count === 'number') {
-        const pluralForm = getPluralForm(locale, params.count, config.pluralizationRules);
-        const pluralKey = `${key}.${pluralForm}`;
-        const pluralMessage = getMessage(pluralKey, locale);
-        
-        // Try fallback locale for plural
-        if (!pluralMessage && fallbackLocale && locale !== fallbackLocale) {
-          const fallbackPluralMessage = getMessage(pluralKey, fallbackLocale);
-          if (fallbackPluralMessage) {
-            message = fallbackPluralMessage;
-            messageLocale = fallbackLocale;
-          }
-        } else if (pluralMessage) {
-          message = pluralMessage;
-          messageLocale = locale;
-        }
-      }
+      if (cached !== undefined) return cached;
 
-      if (!message) {
+      const resolved = resolveMessage(key, params, locale);
+      if (!resolved) {
         if (config.warnOnMissingTranslations && typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
           console.warn(`[i18n] Missing translation: ${key} for locale: ${locale}`);
         }
         return key;
       }
-    
+      const { message, messageLocale } = resolved;
+
       // Apply plugins
       let result = message;
       for (const plugin of plugins) {
         if (plugin.transform) {
           try {
-            const transformed = plugin.transform(key as keyof TMessages, result, params || {}, locale, messageLocale);
+            const transformed = plugin.transform(key, result, params || {}, locale, messageLocale);
             // Validate plugin returns a string
             if (typeof transformed !== 'string') {
               handleError(
@@ -234,8 +251,18 @@ export function createI18n<TMessages extends Messages = Messages>(
         }
       }
       
-      // Always interpolate to handle empty parameters 
-      result = interpolate(result, params || {}, formatters, currentLocale);
+      // Always interpolate to handle empty parameters. Plugins that emit HTML escape the
+      // inserted values (otherwise a parameter could inject markup into that HTML).
+      const escapers = plugins.filter(plugin => typeof plugin.escapeValue === 'function');
+      result = interpolate(
+        result,
+        params || {},
+        formatters,
+        currentLocale,
+        escapers.length > 0
+          ? value => escapers.reduce((escaped, plugin) => plugin.escapeValue!(escaped), value)
+          : undefined
+      );
       
       translationCache.set(cacheKey, result);
       return result;
@@ -245,10 +272,8 @@ export function createI18n<TMessages extends Messages = Messages>(
     }
   }
   
-  const t: TranslationFunction<TMessages> = (key, ...args) => {
-    const params = args[0] as TranslationParams | undefined;
-    return translate(String(key), params);
-  };
+  const t = ((key: string, params?: TranslationParams) =>
+    translate(String(key), params)) as TranslationFunction<TMessages>;
   
   function setLocale(locale: LocaleCode): void {
     if (!locale || typeof locale !== 'string') {
@@ -267,17 +292,11 @@ export function createI18n<TMessages extends Messages = Messages>(
     if (locale !== currentLocale) {
       currentLocale = locale;
       translationCache.clear();
-      listeners.forEach(listener => {
-        try {
-          listener(locale);
-        } catch (error) {
-          handleError(error, 'Locale change listener');
-        }
-      });
+      notify();
     }
   }
   
-  function addMessages(locale: LocaleCode, newMessages: Partial<TMessages>): void {
+  function addMessages(locale: LocaleCode, newMessages: DeepPartial<TMessages>): void {
     if (!locale || typeof locale !== 'string') {
       throw new Error('[i18n] Invalid locale provided');
     }
@@ -306,14 +325,17 @@ export function createI18n<TMessages extends Messages = Messages>(
               // Skip invalid transformation
               continue;
             }
-            processedMessages = result as Partial<TMessages>;
+            processedMessages = result as DeepPartial<TMessages>;
           } catch (error) {
             handleError(error, `Plugin ${plugin.name} beforeLoad`);
           }
         }
       }
       
-      messages[locale] = deepMerge(messages[locale], processedMessages);
+      messages[locale] = deepMerge(
+        messages[locale] as Record<string, unknown>,
+        processedMessages as Record<string, unknown>
+      ) as TMessages;
       
       // Apply afterLoad plugins
       for (const plugin of plugins) {
@@ -327,13 +349,18 @@ export function createI18n<TMessages extends Messages = Messages>(
       }
       
       translationCache.clear();
+      // Lazily loaded catalogs must re-render subscribers (e.g. React) that show the
+      // active locale; other locales do not change any visible text.
+      if (locale === currentLocale || locale === fallbackLocale) {
+        notify();
+      }
     } catch (error) {
       handleError(error, 'Error adding messages');
       throw error;
     }
   }
   
-  function hasTranslation(key: keyof TMessages, locale?: LocaleCode): boolean {
+  function hasTranslation(key: TranslationKey<TMessages>, locale?: LocaleCode): boolean {
     const checkLocale = locale || currentLocale;
     const message = getMessage(String(key), checkLocale);
     return message !== undefined;
@@ -430,6 +457,9 @@ export function createI18n<TMessages extends Messages = Messages>(
     },
     get messages() {
       return messages;
+    },
+    get revision() {
+      return revision;
     },
     t,
     setLocale,

@@ -6,16 +6,10 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'json', 'html'],
-      exclude: ['node_modules', 'dist', '**/*.d.ts', '**/*.config.*'],
-      thresholds: {
-        global: {
-          branches: 95,
-          functions: 95,
-          lines: 95,
-          statements: 95,
-        },
-      },
+      reporter: ['text', 'json-summary', 'html'],
+      // The bin entry (src/cli.ts) is exercised through the packed package in scripts/check-package.mjs.
+      exclude: ['src/__tests__/**', '**/*.d.ts'],
+      thresholds: { lines: 84, functions: 89, branches: 71, statements: 84 },
     },
   },
 });

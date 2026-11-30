@@ -1,0 +1,28 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "types": [
+      "vitest/globals",
+      "node"
+    ]
+  },
+  "include": [
+    "src/**/*.ts",
+    "*.config.ts"
+  ],
+  "exclude": [
+    "dist",
+    "node_modules",
+    "src/__tests__/benchmark.test.ts",
+    "src/__tests__/core.test.ts",
+    "src/__tests__/edge-cases.test.ts",
+    "src/__tests__/line-by-line.test.ts",
+    "src/__tests__/performance.test.ts",
+    "src/__tests__/plugins.test.ts",
+    "src/__tests__/utils-line-by-line.test.ts",
+    "src/__tests__/utils.test.ts"
+  ],
+  "//": "Legacy suites listed in exclude predate typed tests (they pass invalid input on purpose); new tests must type-check."
+}

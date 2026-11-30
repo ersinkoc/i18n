@@ -1,49 +1,31 @@
 # @oxog/i18n-react
 
-React bindings for @oxog/i18n - seamless internationalization for React applications.
-
-## Features
-
-- 🎯 **React Hooks**: Modern hooks API for translations
-- 🔄 **Context Provider**: Share i18n instance across your app
-- 🎨 **Components**: Ready-to-use translation components
-- 📦 **TypeScript Support**: Full type safety with TypeScript
-- ⚡ **Performance**: Optimized re-renders with memoization
-- 🔌 **SSR Compatible**: Works with Next.js and server-side rendering
+React bindings for [@oxog/i18n](https://www.npmjs.com/package/@oxog/i18n): a context provider,
+hooks and components that re-render when the locale changes or when messages are loaded later.
 
 ## Installation
 
 ```bash
 npm install @oxog/i18n @oxog/i18n-react
-# or
-pnpm add @oxog/i18n @oxog/i18n-react
-# or
-yarn add @oxog/i18n @oxog/i18n-react
 ```
 
-## Quick Start
+React 18 or newer is required. The bundle carries a `'use client'` directive, so it can be
+imported from Next.js App Router client components and layouts.
+
+## Quick start
 
 ```tsx
-import React from 'react';
 import { createI18n } from '@oxog/i18n';
-import { I18nProvider, useTranslation, Trans } from '@oxog/i18n-react';
+import { I18nProvider, Trans, useTranslation } from '@oxog/i18n-react';
 
-// Create i18n instance
 const i18n = createI18n({
   locale: 'en',
   messages: {
-    en: {
-      greeting: 'Hello, {name}!',
-      description: 'Welcome to <bold>React</bold> i18n'
-    },
-    es: {
-      greeting: '¡Hola, {name}!',
-      description: 'Bienvenido a <bold>React</bold> i18n'
-    }
-  }
+    en: { greeting: 'Hello, {{name}}!', description: 'Welcome to <bold>React</bold> i18n' },
+    es: { greeting: '¡Hola, {{name}}!', description: 'Bienvenido a <bold>React</bold> i18n' },
+  },
 });
 
-// Wrap your app with I18nProvider
 function App() {
   return (
     <I18nProvider i18n={i18n}>
@@ -52,296 +34,80 @@ function App() {
   );
 }
 
-// Use translations in your components
 function MyComponent() {
   const { t, locale, setLocale } = useTranslation();
-  
   return (
     <div>
       <h1>{t('greeting', { name: 'World' })}</h1>
-      <Trans i18nKey="description" components={{ bold: <strong /> }} />
-      <button onClick={() => setLocale(locale === 'en' ? 'es' : 'en')}>
-        Switch Language
-      </button>
+      <Trans id="description" components={{ bold: <strong /> }} />
+      <button onClick={() => setLocale(locale === 'en' ? 'es' : 'en')}>Switch language</button>
     </div>
   );
 }
 ```
 
-## API Reference
+## API
 
-### `<I18nProvider>`
+### `<I18nProvider i18n={instance}>`
 
-Provides i18n context to your React app.
+Makes an instance created with `createI18n()` available to the hooks and components below.
+Create the instance once, outside components.
 
-```tsx
-import { I18nProvider } from '@oxog/i18n-react';
+### `useTranslation(namespace?)`
 
-<I18nProvider i18n={i18nInstance}>
-  <App />
-</I18nProvider>
-```
+Returns `{ t, locale, setLocale, formatNumber, formatDate, formatRelativeTime }`.
 
-Props:
-- `i18n`: The i18n instance created with `createI18n()`
-- `children`: Your React components
+- `t` gets a new identity whenever the visible text changes (locale switch or
+  `i18n.addMessages()` for the active/fallback locale), so `memo` children and effects that
+  depend on `t` update too.
+- `useTranslation('feature')` prefixes keys: `t('title')` translates `feature.title`.
+- Pass your catalog type for checked keys: `useTranslation<AppMessages>()`.
 
-### `useTranslation()`
+### `useI18n()`, `useLocale()`, `useHasTranslation()`, `useI18nContext()`
 
-Hook to access translation functions and locale management.
+`useI18n()` returns the instance and subscribes the component to changes; `useLocale()`
+returns `[locale, setLocale]`; `useHasTranslation()` returns `(key, locale?) => boolean`.
 
-```tsx
-const { t, locale, setLocale, i18n } = useTranslation();
-```
+### `<T id values? as? className? />`
 
-Returns:
-- `t`: Translation function
-- `locale`: Current locale
-- `setLocale`: Function to change locale
-- `i18n`: The i18n instance
+Renders a translated string inside a `<span>` (or the element given by `as`). Other HTML
+attributes (`title`, `role`, `aria-*`, `data-*`) are forwarded.
 
-### `useI18n()`
+### `<Trans id values? components? as? />`
 
-Hook to access the raw i18n instance.
+Renders a translation that contains tags. Tags are matched to `components` by name or
+index: `'Read <0>the docs</0>'` with `components={{ 0: <a href="/docs" /> }}`, or
+`<bold>…</bold>` with `components={{ bold: <strong /> }}`. Tags without a matching component
+are rendered as text.
 
-```tsx
-const i18n = useI18n();
-```
+Interpolated `values` are always rendered as text: a value such as `"<0>x</0>"` or
+`"<img src=x>"` is neither turned into a component nor parsed as HTML.
 
-### `<Trans>`
+### `<NumberFormat>`, `<DateFormat>`, `<RelativeTime>`
 
-Component for translations with embedded components.
+Format numbers, dates (Date, timestamp or ISO string) and relative times with the active
+locale; the formats come from `createI18n({ formats })`.
 
-```tsx
-<Trans 
-  i18nKey="message" 
-  values={{ count: 5 }}
-  components={{ 
-    bold: <strong />,
-    link: <a href="/docs" />
-  }}
-/>
-```
-
-Props:
-- `i18nKey`: Translation key
-- `values`: Interpolation values
-- `components`: Components to embed in translation
-- `defaultValue`: Fallback value
-
-## Advanced Usage
-
-### TypeScript Support
+## Loading messages later
 
 ```tsx
-// Define your message schema
-type MessageSchema = {
-  greeting: string;
-  user: {
-    welcome: string;
-    profile: string;
-  };
-};
-
-// Create typed hooks
-const { useTranslation } = createI18nReact<MessageSchema>();
-
-// Use with full type safety
-function Component() {
-  const { t } = useTranslation();
-  
-  t('greeting'); // ✅ Valid
-  t('user.welcome'); // ✅ Valid
-  t('invalid.key'); // ❌ TypeScript error
+async function loadGerman() {
+  const { default: de } = await import('./locales/de.json');
+  i18n.addMessages('de', de);
+  i18n.setLocale('de');
 }
 ```
 
-### Namespaces
+Components re-render after `addMessages()` for the active locale, so messages can also be
+added after the first render. There is no Suspense integration: render a fallback yourself
+while the import is pending.
 
-Organize translations by feature or component:
+## Server-side rendering
 
-```tsx
-function FeatureComponent() {
-  const { t } = useTranslation('feature');
-  
-  return <div>{t('title')}</div>; // Translates 'feature.title'
-}
-```
-
-### Suspense Support
-
-Load translations asynchronously:
-
-```tsx
-import { Suspense } from 'react';
-import { I18nProvider, useLazyTranslation } from '@oxog/i18n-react';
-
-function AsyncComponent() {
-  const { t } = useLazyTranslation();
-  return <div>{t('async.message')}</div>;
-}
-
-function App() {
-  return (
-    <I18nProvider i18n={i18n}>
-      <Suspense fallback={<div>Loading translations...</div>}>
-        <AsyncComponent />
-      </Suspense>
-    </I18nProvider>
-  );
-}
-```
-
-### Server-Side Rendering (SSR)
-
-```tsx
-// Next.js example
-import { GetServerSideProps } from 'next';
-
-export const getServerSideProps: GetServerSideProps = async ({ locale }) => {
-  const messages = await import(`../locales/${locale}.json`);
-  
-  return {
-    props: {
-      locale,
-      messages: messages.default
-    }
-  };
-};
-
-function MyApp({ Component, pageProps }) {
-  const i18n = createI18n({
-    locale: pageProps.locale,
-    messages: {
-      [pageProps.locale]: pageProps.messages
-    }
-  });
-  
-  return (
-    <I18nProvider i18n={i18n}>
-      <Component {...pageProps} />
-    </I18nProvider>
-  );
-}
-```
-
-### Performance Optimization
-
-```tsx
-import { memo } from 'react';
-import { useTranslation } from '@oxog/i18n-react';
-
-// Component only re-renders when translation changes
-const TranslatedComponent = memo(function TranslatedComponent() {
-  const { t } = useTranslation();
-  
-  return (
-    <div>
-      <h1>{t('expensive.computation')}</h1>
-    </div>
-  );
-});
-
-// Selective subscription
-function OptimizedComponent() {
-  // Only subscribe to locale changes, not translation updates
-  const { locale, setLocale } = useTranslation({ subscribe: ['locale'] });
-  
-  return (
-    <select value={locale} onChange={(e) => setLocale(e.target.value)}>
-      <option value="en">English</option>
-      <option value="es">Español</option>
-    </select>
-  );
-}
-```
-
-### Custom Components
-
-Create your own translation components:
-
-```tsx
-import { useTranslation } from '@oxog/i18n-react';
-
-function FormattedDate({ date, format = 'short' }) {
-  const { t, locale } = useTranslation();
-  
-  const formatted = new Intl.DateTimeFormat(locale, {
-    dateStyle: format
-  }).format(date);
-  
-  return <time dateTime={date.toISOString()}>{formatted}</time>;
-}
-```
-
-## Best Practices
-
-1. **Initialize i18n outside components** to prevent recreation on each render
-2. **Use `Trans` component** for translations with embedded React components
-3. **Memoize components** that use translations to optimize performance
-4. **Load translations asynchronously** for code splitting
-5. **Type your translations** for better developer experience
-
-## Examples
-
-### Language Switcher
-
-```tsx
-function LanguageSwitcher() {
-  const { locale, setLocale } = useTranslation();
-  const languages = [
-    { code: 'en', name: 'English' },
-    { code: 'es', name: 'Español' },
-    { code: 'fr', name: 'Français' }
-  ];
-  
-  return (
-    <select value={locale} onChange={(e) => setLocale(e.target.value)}>
-      {languages.map(lang => (
-        <option key={lang.code} value={lang.code}>
-          {lang.name}
-        </option>
-      ))}
-    </select>
-  );
-}
-```
-
-### Pluralization
-
-```tsx
-function ItemCount({ count }) {
-  const { t } = useTranslation();
-  
-  return (
-    <div>
-      {t('items.count', { count })}
-    </div>
-  );
-}
-
-// Translation file:
-// {
-//   "items": {
-//     "count": {
-//       "zero": "No items",
-//       "one": "One item",
-//       "other": "{count} items"
-//     }
-//   }
-// }
-```
+The provider reads the instance synchronously (`useSyncExternalStore` with the same server
+and client snapshot), so the server markup matches the first client render as long as the
+client instance is created with the same locale and messages as on the server.
 
 ## License
 
 MIT © Ersin Koç
-
-## Contributing
-
-Contributions are welcome! Please read our [Contributing Guide](https://github.com/ersinkoc/i18n/blob/main/CONTRIBUTING.md) for details.
-
-## Links
-
-- [GitHub Repository](https://github.com/ersinkoc/i18n)
-- [NPM Package](https://www.npmjs.com/package/@oxog/i18n-react)
-- [Documentation](https://github.com/ersinkoc/i18n#readme)
