@@ -1,5 +1,22 @@
 # @oxog/i18n
 
+## [Unreleased]
+
+### Fixed
+
+- `markdownPlugin` checked link URLs before `{{params}}` were inserted, so
+  `'[my site]({{url}})'` with `url: 'javascript:alert(1)'` produced a `javascript:` link
+  (XSS). Parameters in link URLs are now inserted (raw values, without formatters) before
+  the URL is checked, and whitespace or control characters inside the scheme
+  (`java\tscript:`) no longer bypass the check.
+- Placeholders ignored the configured `formats`: `{{n:number}}` did not use
+  `formats.number.default`, and named formats (`{{n:number:percent}}`,
+  `{{d:date:short}}`) were never found. They now resolve like `formatNumber(n, 'percent')`.
+- `t()` could return the text of an earlier call with other parameter values: the cache key
+  was built with `JSON.stringify`, which writes `NaN`, `Infinity` and `null` the same way
+  (`t('v', { n: null })` followed by `t('v', { n: NaN })` returned `"Value: "`). Parameters
+  that cannot be keyed exactly are no longer cached.
+
 ## 0.2.0 - 2026-11-30
 
 All four packages (`@oxog/i18n`, `@oxog/i18n-react`, `@oxog/i18n-vite`, `@oxog/i18n-cli`)

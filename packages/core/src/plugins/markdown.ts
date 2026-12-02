@@ -1,4 +1,4 @@
-import type { I18nPlugin } from '../types';
+import type { I18nPlugin, TranslationParams } from '../types';
 
 /**
  * Escapes HTML special characters to prevent XSS attacks
@@ -19,7 +19,12 @@ function escapeHtml(text: string): string {
  * Sanitizes href attribute to prevent javascript: and data: URIs
  */
 function sanitizeHref(href: string): string {
-  const trimmed = href.trim().toLowerCase();
+  // Browsers ignore leading controls/spaces and tabs/newlines anywhere in a URL
+  // ("java\tscript:" is "javascript:"), so remove them before checking the scheme.
+  const trimmed = Array.from(href)
+    .filter(char => char.charCodeAt(0) > 0x20 && char.charCodeAt(0) !== 0x7f)
+    .join('')
+    .toLowerCase();
   // Block javascript:, data:, vbscript:, and other dangerous protocols
   if (
     trimmed.startsWith('javascript:') ||
@@ -33,6 +38,19 @@ function sanitizeHref(href: string): string {
 }
 
 /**
+ * Inserts `{{name}}` parameters into a link URL so the complete URL is checked. The raw value
+ * is used (no formatter); placeholders without a parameter are kept.
+ */
+function resolveHrefParams(href: string, params: TranslationParams): string {
+  return href.replace(/\{\{([^}]+)\}\}/g, (match, placeholder: string) => {
+    const name = placeholder.split(':')[0].trim();
+    if (!Object.prototype.hasOwnProperty.call(params, name)) return match;
+    const value = params[name];
+    return value === null || value === undefined ? '' : String(value);
+  });
+}
+
+/**
  * Converts `**bold**`, `*italic*`, `` `code` `` and `[text](url)` to HTML and escapes the
  * rest of the message. Interpolated `{{values}}` are HTML-escaped too. Register it after
  * `icuPlugin` so ICU arguments are escaped as part of the message.
@@ -41,7 +59,7 @@ export function createMarkdownPlugin(): I18nPlugin {
   return {
     name: 'markdown',
     escapeValue: escapeHtml,
-    transform: (_key, value, _params, _locale) => {
+    transform: (_key, value, params, _locale) => {
       // Simple markdown transformations with XSS protection
       // We need to be careful not to double-escape
       let result = value;
@@ -53,7 +71,10 @@ export function createMarkdownPlugin(): I18nPlugin {
       // [text](url) -> <a href="url">text</a>
       result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, href) => {
         const placeholder = `__MARKDOWN_PLACEHOLDER_${placeholderIndex}__`;
-        placeholders[placeholderIndex] = `<a href="${sanitizeHref(href)}">${escapeHtml(text)}</a>`;
+        // Parameters are inserted before the scheme check (a `{{url}}` parameter could be a
+        // javascript: URL); braces are encoded so interpolation cannot change the URL later.
+        const url = sanitizeHref(resolveHrefParams(href, params || {})).replace(/[{}]/g, brace => (brace === '{' ? '&#123;' : '&#125;'));
+        placeholders[placeholderIndex] = `<a href="${url}">${escapeHtml(text)}</a>`;
         placeholderIndex++;
         return placeholder;
       });

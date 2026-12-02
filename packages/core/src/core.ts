@@ -99,17 +99,29 @@ export function createI18n<TMessages extends object = Messages>(
   };
 
   const formatters = new Map<string, (value: TranslationValue, format?: string, locale?: string) => string>();
-  
+
+  // Options of a named format. `formatNumber(v, 'percent')` passes the name; placeholders pass
+  // the formatter too (`{{v:number}}` → 'number' → `default`, `{{v:number:percent}}` →
+  // 'number:percent' → `percent`). A format literally named like that still wins.
+  function namedFormat<T extends object>(table: Record<string, T> | undefined, format: string | undefined, type: string): T | undefined {
+    if (!table) return undefined;
+    const own = (name: string) => (Object.prototype.hasOwnProperty.call(table, name) ? table[name] : undefined);
+    if (format && own(format)) return own(format);
+    const parts = (format || '').split(':').map(part => part.trim());
+    if (parts[0] === type) parts.shift();
+    return own(parts.join(':') || 'default');
+  }
+
   // Built-in formatters
   formatters.set('number', (value, format, locale) => {
     if (typeof value !== 'number') return String(value);
-    const options = config.formats?.number?.[format || 'default'] || {};
+    const options = namedFormat(config.formats?.number, format, 'number') || {};
     return new Intl.NumberFormat(locale || currentLocale, options).format(value);
   });
-  
+
   formatters.set('date', (value, format, locale) => {
     if (!(value instanceof Date)) return String(value);
-    const options = config.formats?.date?.[format || 'default'] || {};
+    const options = namedFormat(config.formats?.date, format, 'date') || {};
     return new Intl.DateTimeFormat(locale || currentLocale, options).format(value);
   });
   
@@ -185,39 +197,10 @@ export function createI18n<TMessages extends object = Messages>(
     locale: LocaleCode = currentLocale
   ): string {
     try {
-      // Generate cache key with deterministic param serialization
-      // Sort keys to ensure consistent caching regardless of property order
-      let paramKey = '';
-      if (params) {
-        const paramKeys = Object.keys(params);
-        if (paramKeys.length > 0) {
-          try {
-            // Fast path for single parameter
-            if (paramKeys.length === 1) {
-              const key = paramKeys[0];
-              paramKey = `${key}:${JSON.stringify(params[key])}`;
-            } else {
-              // Sort only when multiple parameters exist
-              const sortedKeys = paramKeys.sort();
-              const sortedParams: Record<string, unknown> = {};
-              for (const k of sortedKeys) {
-                sortedParams[k] = params[k];
-              }
-              paramKey = JSON.stringify(sortedParams);
-            }
-          } catch (stringifyError) {
-            // Handle circular references or other JSON.stringify errors
-            // Use a simpler key based on param keys only
-            if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-              console.warn('[i18n] Failed to serialize params for caching, using fallback key');
-            }
-            paramKey = paramKeys.sort().join(',');
-          }
-        }
-      }
-
-      const cacheKey = `${locale}:${key}:${paramKey}`;
-      const cached = translationCache.get(cacheKey);
+      // Params that cannot be encoded unambiguously are not cached.
+      const paramKey = params ? paramsCacheKey(params) : '';
+      const cacheKey = paramKey === undefined ? undefined : `${locale}:${key}:${paramKey}`;
+      const cached = cacheKey === undefined ? undefined : translationCache.get(cacheKey);
       if (cached !== undefined) return cached;
 
       const resolved = resolveMessage(key, params, locale);
@@ -264,7 +247,7 @@ export function createI18n<TMessages extends object = Messages>(
           : undefined
       );
       
-      translationCache.set(cacheKey, result);
+      if (cacheKey !== undefined) translationCache.set(cacheKey, result);
       return result;
     } catch (error) {
       handleError(error, `Translation error for key ${key}`);
@@ -473,4 +456,24 @@ export function createI18n<TMessages extends object = Messages>(
     formatDate,
     formatRelativeTime,
   };
+}
+
+/**
+ * Cache key for translation params: every value that renders differently gets a different key
+ * (`NaN`, `Infinity`, `-0` and `null` all serialize to the same JSON). Returns undefined for
+ * values without a faithful encoding (objects, bigint, ...), which are then not cached.
+ */
+function paramsCacheKey(params: TranslationParams): string | undefined {
+  const parts: string[] = [];
+  for (const name of Object.keys(params).sort()) {
+    const value: unknown = params[name];
+    let encoded: string;
+    if (typeof value === 'string') encoded = JSON.stringify(value);
+    else if (typeof value === 'number') encoded = Object.is(value, -0) ? 'n-0' : `n${value}`;
+    else if (typeof value === 'boolean' || value === null || value === undefined) encoded = String(value);
+    else if (value instanceof Date) encoded = `d${value.getTime()}`;
+    else return undefined;
+    parts.push(`${JSON.stringify(name)}=${encoded}`);
+  }
+  return parts.join(',');
 }

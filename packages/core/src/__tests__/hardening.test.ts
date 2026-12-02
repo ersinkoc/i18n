@@ -206,3 +206,45 @@ describe('markdown plugin output is safe to insert as HTML', () => {
     expect(plain.t('hi', { name: '<b>' })).toBe('Hi <b>');
   });
 });
+
+// Regression tests for bugs found after 0.2.0. Each test failed on 0.2.0.
+
+describe('markdown links with parameters', () => {
+  it('checks the URL after inserting parameters (a {{url}} parameter was a javascript: link)', () => {
+    const i18n = createI18n({ locale: 'en', plugins: [markdownPlugin], messages: { en: { site: 'Visit [my site]({{url}})' } } });
+    for (const url of ['javascript:alert(document.cookie)', 'java\tscript:alert(1)', ' data:text/html,x']) {
+      expect(i18n.t('site', { url })).toBe('Visit <a href="#">my site</a>');
+    }
+    expect(i18n.t('site', { url: 'https://example.com/a' })).toBe(
+      'Visit <a href="https:&#x2F;&#x2F;example.com&#x2F;a">my site</a>'
+    );
+  });
+});
+
+describe('placeholders use the configured formats', () => {
+  it('applies formats.number.default and named formats ({{n:number}}, {{n:number:percent}}, {{d:date:iso}})', () => {
+    const i18n = createI18n({
+      locale: 'en',
+      messages: { en: { total: '{{n:number}}', share: '{{n:number:percent}}', day: '{{d:date:iso}}' } },
+      formats: {
+        number: { default: { minimumFractionDigits: 2 }, percent: { style: 'percent' } },
+        date: { iso: { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' } },
+      },
+    });
+    expect(i18n.t('total', { n: 5 })).toBe('5.00');
+    expect(i18n.t('share', { n: 0.25 })).toBe('25%');
+    expect(i18n.t('day', { d: new Date(Date.UTC(2024, 0, 15, 12)) })).toBe('01/15/2024');
+    expect(i18n.formatNumber(0.25, 'percent')).toBe('25%');
+  });
+});
+
+describe('translation cache keys', () => {
+  it('does not return another call\'s text for values with the same JSON (null, NaN, Infinity)', () => {
+    const i18n = createI18n({ locale: 'en', messages: { en: { v: 'Value: {{n}}', items: { one: '{{count}} item', other: '{{count}} items' } } } });
+    expect(i18n.t('v', { n: null })).toBe('Value: ');
+    expect(i18n.t('v', { n: NaN })).toBe('Value: NaN');
+    expect(i18n.t('v', { n: Infinity })).toBe('Value: Infinity');
+    expect(i18n.t('items', { count: NaN })).toBe('NaN items');
+    expect(i18n.t('items', { count: null as unknown as number })).toBe('items');
+  });
+});

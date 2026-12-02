@@ -43,7 +43,7 @@ i18n.t('greeting', { name: 'Mundo' }); // "¡Hola, Mundo!"
 | `messages` | `{ [locale]: catalog }`; catalogs may nest objects (`user.profile.title`). |
 | `plugins` | Plugins such as `icuPlugin` or `markdownPlugin`. |
 | `pluralizationRules` | Custom rules per locale or language, e.g. `{ ar: count => ... }`. |
-| `formats` | Named `Intl.NumberFormat` / `Intl.DateTimeFormat` options (`{{value:number}}`). |
+| `formats` | Named `Intl.NumberFormat` / `Intl.DateTimeFormat` options: `{{value:number}}` uses `default`, `{{value:number:percent}}` / `{{value:date:short}}` a named one. |
 | `warnOnMissingTranslations` | Log missing keys outside production. |
 | `onError` | Called with errors from plugins, formatters and listeners. |
 
