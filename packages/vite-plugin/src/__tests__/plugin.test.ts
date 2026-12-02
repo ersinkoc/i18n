@@ -4,7 +4,7 @@ import { i18nPlugin } from '../index';
 describe('Vite I18n Plugin', () => {
   it('should create plugin with default options', () => {
     const plugin = i18nPlugin();
-    
+
     expect(plugin).toBeDefined();
     expect(plugin.name).toBe('vite-plugin-oxog-i18n');
     expect(typeof plugin.configResolved).toBe('function');
@@ -15,10 +15,10 @@ describe('Vite I18n Plugin', () => {
       localesDir: './custom/locales',
       typescript: {
         generate: true,
-        outputFile: './custom/i18n.d.ts'
-      }
+        outputFile: './custom/i18n.d.ts',
+      },
     });
-    
+
     expect(plugin).toBeDefined();
     expect(plugin.name).toBe('vite-plugin-oxog-i18n');
   });
@@ -28,7 +28,7 @@ describe('Vite I18n Plugin', () => {
     const mockConfig = {
       command: 'serve' as const,
       mode: 'development',
-      root: '/test/root'
+      root: '/test/root',
     };
 
     expect(() => {
@@ -40,7 +40,10 @@ describe('Vite I18n Plugin', () => {
     const plugin = i18nPlugin({ localesDir: './does-not-exist' });
     const error = vi.fn();
 
-    await (plugin.buildStart as (this: unknown, options: unknown) => Promise<void>).call({ error }, {});
+    await (plugin.buildStart as (this: unknown, options: unknown) => Promise<void>).call(
+      { error },
+      {}
+    );
     expect(error).not.toHaveBeenCalled();
   });
 
@@ -51,9 +54,9 @@ describe('Vite I18n Plugin', () => {
       modules: [],
       server: {
         ws: {
-          send: () => {}
-        }
-      }
+          send: () => {},
+        },
+      },
     };
 
     await expect(

@@ -22,9 +22,16 @@ try {
     configFile: false,
     logLevel: 'silent',
     plugins: [i18n()],
-    build: { write: false, lib: { entry: join(root, 'src/main.js'), formats: ['es'], fileName: 'main' } },
+    build: {
+      write: false,
+      lib: { entry: join(root, 'src/main.js'), formats: ['es'], fileName: 'main' },
+    },
   });
-  const code = [result].flat().flatMap(r => r.output).map(chunk => chunk.code ?? '').join('\n');
+  const code = [result]
+    .flat()
+    .flatMap(r => r.output)
+    .map(chunk => chunk.code ?? '')
+    .join('\n');
   assert.match(code, /Hello \{\{name\}\}/);
   assert.match(code, /Hallo \{\{name\}\}/);
   // Type generation runs relative to the Vite root.

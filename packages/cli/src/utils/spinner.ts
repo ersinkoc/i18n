@@ -15,35 +15,35 @@ export class Spinner {
 
   start(text?: string): this {
     if (text) this.text = text;
-    
+
     if (this.isSpinning) return this;
     this.isSpinning = true;
-    
+
     // Hide cursor
     process.stdout.write('\x1B[?25l');
-    
+
     this.intervalId = setInterval(() => {
       this.render();
       this.currentFrame = (this.currentFrame + 1) % spinnerFrames.length;
     }, 80);
-    
+
     return this;
   }
 
   stop(): this {
     if (!this.isSpinning) return this;
-    
+
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = undefined;
     }
-    
+
     this.isSpinning = false;
     this.clearLine();
-    
+
     // Show cursor
     process.stdout.write('\x1B[?25h');
-    
+
     return this;
   }
 
@@ -83,7 +83,7 @@ export class Spinner {
   private render(): void {
     const frame = spinnerFrames[this.currentFrame];
     const line = colors.cyan(frame) + ' ' + this.text;
-    
+
     this.clearLine();
     process.stdout.write(line);
   }

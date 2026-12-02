@@ -10,7 +10,7 @@ describe('Performance Tests - Production Guarantees', () => {
     }
 
     const start = performance.now();
-    
+
     const i18n = createI18n({
       locale: 'en',
       messages: { en: messages },
@@ -21,11 +21,11 @@ describe('Performance Tests - Production Guarantees', () => {
 
     // Test translation performance
     const translateStart = performance.now();
-    
+
     for (let i = 0; i < 1000; i++) {
       i18n.t(`key${i}`, { param: 'test' });
     }
-    
+
     const translateTime = performance.now() - translateStart;
     expect(translateTime).toBeLessThan(50); // 1000 translations in less than 50ms
   });
@@ -59,7 +59,7 @@ describe('Performance Tests - Production Guarantees', () => {
 
   it('should handle memory efficiently with many locales', () => {
     const messages: Record<string, Record<string, string>> = {};
-    
+
     // Create 50 locales with 1000 keys each
     for (let locale = 0; locale < 50; locale++) {
       messages[`lang${locale}`] = {};
@@ -69,7 +69,7 @@ describe('Performance Tests - Production Guarantees', () => {
     }
 
     const start = performance.now();
-    
+
     const i18n = createI18n({
       locale: 'lang0',
       messages,
@@ -88,7 +88,7 @@ describe('Performance Tests - Production Guarantees', () => {
 
   it('should handle nested key access efficiently', () => {
     const nestedMessages: any = {};
-    
+
     // Create deeply nested structure
     let current = nestedMessages;
     for (let i = 0; i < 10; i++) {
@@ -99,15 +99,22 @@ describe('Performance Tests - Production Guarantees', () => {
 
     const i18n = createI18n({
       locale: 'en',
-      messages: { en: { 'level0.level1.level2.level3.level4.level5.level6.level7.level8.level9.deepKey': 'Deep value {{param}}' } },
+      messages: {
+        en: {
+          'level0.level1.level2.level3.level4.level5.level6.level7.level8.level9.deepKey':
+            'Deep value {{param}}',
+        },
+      },
     });
 
     const start = performance.now();
-    
+
     for (let i = 0; i < 1000; i++) {
-      i18n.t('level0.level1.level2.level3.level4.level5.level6.level7.level8.level9.deepKey', { param: 'test' });
+      i18n.t('level0.level1.level2.level3.level4.level5.level6.level7.level8.level9.deepKey', {
+        param: 'test',
+      });
     }
-    
+
     const time = performance.now() - start;
     expect(time).toBeLessThan(100); // 1000 deep accesses in less than 100ms
   });
@@ -126,12 +133,12 @@ describe('Performance Tests - Production Guarantees', () => {
     });
 
     const start = performance.now();
-    
+
     // Test various plural forms
     for (let i = 0; i < 1000; i++) {
       i18n.t('items.count', { count: i % 10 });
     }
-    
+
     const time = performance.now() - start;
     expect(time).toBeLessThan(50); // 1000 pluralizations in less than 50ms
   });
@@ -156,12 +163,12 @@ describe('Performance Tests - Production Guarantees', () => {
     }
 
     const start = performance.now();
-    
+
     // Change locale multiple times
     for (let i = 0; i < 100; i++) {
       i18n.setLocale(i % 2 === 0 ? 'en' : 'es');
     }
-    
+
     const time = performance.now() - start;
     expect(time).toBeLessThan(100); // 100 locale changes with 100 subscribers in less than 100ms
 

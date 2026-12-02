@@ -19,16 +19,28 @@ let root: string;
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(tmpdir(), 'oxog-i18n-vite-'));
   await fs.mkdir(path.join(root, 'src/locales/en'), { recursive: true });
-  await fs.writeFile(path.join(root, 'src/locales/en.json'), JSON.stringify({ greeting: 'Hello {{name}}', "it's": 'quoted', user: { title: 'Title' } }));
-  await fs.writeFile(path.join(root, 'src/locales/tr.json'), JSON.stringify({ greeting: 'Merhaba {{name}}' }));
-  await fs.writeFile(path.join(root, 'src/locales/en/auth.json'), JSON.stringify({ login: 'Log in' }));
+  await fs.writeFile(
+    path.join(root, 'src/locales/en.json'),
+    JSON.stringify({ greeting: 'Hello {{name}}', "it's": 'quoted', user: { title: 'Title' } })
+  );
+  await fs.writeFile(
+    path.join(root, 'src/locales/tr.json'),
+    JSON.stringify({ greeting: 'Merhaba {{name}}' })
+  );
+  await fs.writeFile(
+    path.join(root, 'src/locales/en/auth.json'),
+    JSON.stringify({ login: 'Log in' })
+  );
 });
 
 afterEach(async () => {
   await fs.rm(root, { recursive: true, force: true });
 });
 
-function setup(options: Parameters<typeof i18nPlugin>[0] = {}, command: 'serve' | 'build' = 'serve') {
+function setup(
+  options: Parameters<typeof i18nPlugin>[0] = {},
+  command: 'serve' | 'build' = 'serve'
+) {
   const plugin = i18nPlugin({ typescript: { generate: false }, ...options });
   hook(plugin, 'configResolved')({ root, command });
   return plugin;
@@ -44,15 +56,29 @@ describe('transform include/exclude matching', () => {
   it('matches absolute module ids against root-relative globs', () => {
     const plugin = setup({ optimize: true });
     const code = "const x = i18n.t('user.title');";
-    const result = hook(plugin, 'transform').call({ warn: vi.fn() }, code, path.join(root, 'src/App.tsx'));
+    const result = hook(plugin, 'transform').call(
+      { warn: vi.fn() },
+      code,
+      path.join(root, 'src/App.tsx')
+    );
     expect(result?.code).toContain('@__I18N_KEYS__ user.title');
-    expect(hook(plugin, 'transform').call({ warn: vi.fn() }, code, path.join(root, 'node_modules/x/index.js'))).toBeNull();
+    expect(
+      hook(plugin, 'transform').call(
+        { warn: vi.fn() },
+        code,
+        path.join(root, 'node_modules/x/index.js')
+      )
+    ).toBeNull();
   });
 
   it('does not shift source positions (comment is appended, map is preserved)', () => {
     const plugin = setup({ optimize: true });
     const code = "const x = i18n.t('user.title');";
-    const result = hook(plugin, 'transform').call({ warn: vi.fn() }, code, path.join(root, 'src/deep/nested/App.ts'));
+    const result = hook(plugin, 'transform').call(
+      { warn: vi.fn() },
+      code,
+      path.join(root, 'src/deep/nested/App.ts')
+    );
     expect(result.code.startsWith(code)).toBe(true);
     expect(result.map).toBeNull();
   });
@@ -70,9 +96,15 @@ describe('HMR', () => {
     const plugin = setup();
     const send = vi.fn();
     const invalidateModule = vi.fn();
-    const result = await hook(plugin, 'handleHotUpdate')({
+    const result = await hook(
+      plugin,
+      'handleHotUpdate'
+    )({
       file: path.join(root, 'src/locales/en.json').replace(/\\/g, '/'),
-      server: { ws: { send }, moduleGraph: { getModuleById: () => ({ id: 'x' }), invalidateModule } },
+      server: {
+        ws: { send },
+        moduleGraph: { getModuleById: () => ({ id: 'x' }), invalidateModule },
+      },
     });
     expect(send).toHaveBeenCalledWith({ type: 'full-reload', path: '*' });
     expect(result).toEqual([]);
@@ -81,9 +113,15 @@ describe('HMR', () => {
   it('ignores JSON files outside localesDir', async () => {
     const plugin = setup();
     const send = vi.fn();
-    const result = await hook(plugin, 'handleHotUpdate')({
+    const result = await hook(
+      plugin,
+      'handleHotUpdate'
+    )({
       file: path.join(root, 'package.json'),
-      server: { ws: { send }, moduleGraph: { getModuleById: () => undefined, invalidateModule: vi.fn() } },
+      server: {
+        ws: { send },
+        moduleGraph: { getModuleById: () => undefined, invalidateModule: vi.fn() },
+      },
     });
     expect(send).not.toHaveBeenCalled();
     expect(result).toBeUndefined();
@@ -95,28 +133,54 @@ describe('virtual modules', () => {
     const plugin = setup();
     const resolved = hook(plugin, 'resolveId')('virtual:i18n/locales/en');
     expect(resolved).toBe('\0virtual:i18n/locales/en');
-    const ctx = { addWatchFile: vi.fn(), error: (m: string) => { throw new Error(m); } };
+    const ctx = {
+      addWatchFile: vi.fn(),
+      error: (m: string) => {
+        throw new Error(m);
+      },
+    };
     const en = await hook(plugin, 'load').call(ctx, resolved);
     expect(en).toContain('"greeting":"Hello {{name}}"');
     expect(ctx.addWatchFile).toHaveBeenCalledWith(path.join(root, 'src/locales/en.json'));
-    const ns = await hook(plugin, 'load').call(ctx, hook(plugin, 'resolveId')('virtual:i18n/locales/en/auth'));
+    const ns = await hook(plugin, 'load').call(
+      ctx,
+      hook(plugin, 'resolveId')('virtual:i18n/locales/en/auth')
+    );
     expect(ns).toContain('"login":"Log in"');
   });
 
   it('exposes discovered locales and loaders', async () => {
     const plugin = setup({ defaultLocale: 'tr' });
-    const ctx = { addWatchFile: vi.fn(), error: (m: string) => { throw new Error(m); } };
-    const config = await hook(plugin, 'load').call(ctx, hook(plugin, 'resolveId')('virtual:i18n/config'));
+    const ctx = {
+      addWatchFile: vi.fn(),
+      error: (m: string) => {
+        throw new Error(m);
+      },
+    };
+    const config = await hook(plugin, 'load').call(
+      ctx,
+      hook(plugin, 'resolveId')('virtual:i18n/config')
+    );
     expect(config).toContain('export const locales = ["en","tr"]');
     expect(config).toContain('export const defaultLocale = "tr"');
-    const utils = await hook(plugin, 'load').call(ctx, hook(plugin, 'resolveId')('virtual:i18n/utils'));
+    const utils = await hook(plugin, 'load').call(
+      ctx,
+      hook(plugin, 'resolveId')('virtual:i18n/utils')
+    );
     expect(utils).toContain(`"en": () => import("virtual:i18n/locales/en")`);
   });
 
   it('rejects path traversal in virtual ids', async () => {
     const plugin = setup();
-    const ctx = { addWatchFile: vi.fn(), error: (m: string) => { throw new Error(m); } };
-    await expect(hook(plugin, 'load').call(ctx, '\0virtual:i18n/locales/../../package')).rejects.toThrow(/Invalid locale module/);
+    const ctx = {
+      addWatchFile: vi.fn(),
+      error: (m: string) => {
+        throw new Error(m);
+      },
+    };
+    await expect(
+      hook(plugin, 'load').call(ctx, '\0virtual:i18n/locales/../../package')
+    ).rejects.toThrow(/Invalid locale module/);
   });
 });
 
@@ -133,13 +197,25 @@ describe('type generation', () => {
 
   it('reports invalid JSON instead of swallowing it', async () => {
     await fs.writeFile(path.join(root, 'src/locales/en.json'), '{ broken');
-    await expect(generateTypes({ localesDir: path.join(root, 'src/locales'), outputFile: path.join(root, 'out.d.ts') })).rejects.toThrow(/Failed to parse JSON/);
+    await expect(
+      generateTypes({
+        localesDir: path.join(root, 'src/locales'),
+        outputFile: path.join(root, 'out.d.ts'),
+      })
+    ).rejects.toThrow(/Failed to parse JSON/);
   });
 
   it('runs on buildStart relative to the configured root', async () => {
-    const plugin = i18nPlugin({ typescript: { generate: true, outputFile: './src/types/i18n.d.ts' } });
+    const plugin = i18nPlugin({
+      typescript: { generate: true, outputFile: './src/types/i18n.d.ts' },
+    });
     hook(plugin, 'configResolved')({ root, command: 'serve' });
-    await hook(plugin, 'buildStart').call({ error: (m: string) => { throw new Error(m); }, warn: vi.fn() });
+    await hook(plugin, 'buildStart').call({
+      error: (m: string) => {
+        throw new Error(m);
+      },
+      warn: vi.fn(),
+    });
     await expect(fs.stat(path.join(root, 'src/types/i18n.d.ts'))).resolves.toBeTruthy();
   });
 });
@@ -162,10 +238,19 @@ describe('real Vite build', () => {
       logLevel: 'silent',
       configFile: false,
       plugins: [i18nPlugin({ typescript: { generate: false } })],
-      build: { write: false, lib: { entry: path.join(root, 'src/main.js'), formats: ['es'], fileName: 'main' } },
+      build: {
+        write: false,
+        lib: { entry: path.join(root, 'src/main.js'), formats: ['es'], fileName: 'main' },
+      },
     });
-    const outputs = (Array.isArray(output) ? output : [output]) as Array<{ output: Array<{ type: string; code?: string }> }>;
-    const code = outputs.flatMap(o => o.output).filter(chunk => chunk.type === 'chunk').map(chunk => chunk.code).join('\n');
+    const outputs = (Array.isArray(output) ? output : [output]) as Array<{
+      output: Array<{ type: string; code?: string }>;
+    }>;
+    const code = outputs
+      .flatMap(o => o.output)
+      .filter(chunk => chunk.type === 'chunk')
+      .map(chunk => chunk.code)
+      .join('\n');
     expect(code).toContain('Hello {{name}}');
     expect(code).toContain('Log in');
     expect(code).toContain('Merhaba {{name}}');

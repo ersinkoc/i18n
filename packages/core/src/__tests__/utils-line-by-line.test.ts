@@ -1,15 +1,22 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { interpolate, deepMerge, getNestedValue, createCache, getPluralForm, defaultPluralRules } from '../utils';
+import {
+  interpolate,
+  deepMerge,
+  getNestedValue,
+  createCache,
+  getPluralForm,
+  defaultPluralRules,
+} from '../utils';
 
 describe('Line-by-Line Test Coverage - Utils Functions', () => {
   let consoleSpy: any;
   let errorSpy: any;
-  
+
   beforeEach(() => {
     consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
-  
+
   afterEach(() => {
     consoleSpy.mockRestore();
     errorSpy.mockRestore();
@@ -35,7 +42,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       // This should not throw even with circular references
       const circular: any = { name: 'test' };
       circular.self = circular;
-      
+
       expect(() => interpolate('Hello {{name}}!', circular)).not.toThrow();
     });
 
@@ -61,7 +68,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       formatters.set('error', () => {
         throw new Error('Formatter error');
       });
-      
+
       const result = interpolate('Value: {{val:error}}', { val: 'test' }, formatters);
       expect(result).toBe('Value: test'); // Should fallback to string conversion
       expect(errorSpy).toHaveBeenCalledWith('[i18n] Formatter error for error:', expect.any(Error));
@@ -71,7 +78,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     it('should parse parameter key and format (line 14)', () => {
       const formatters = new Map();
       formatters.set('upper', (value: any) => String(value).toUpperCase());
-      
+
       const result = interpolate('{{name:upper}}', { name: 'john' }, formatters);
       expect(result).toBe('JOHN');
     });
@@ -86,7 +93,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       formatters.set('currency', (value: any, _format?: string) => {
         return `$${value}`;
       });
-      
+
       const result = interpolate('{{amount:currency:USD}}', { amount: '100' }, formatters);
       expect(result).toBe('$100');
     });
@@ -94,7 +101,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     it('should trim whitespace from parameter key and format', () => {
       const formatters = new Map();
       formatters.set('upper', (value: any) => String(value).toUpperCase());
-      
+
       const result = interpolate('{{ name : upper }}', { name: 'john' }, formatters);
       expect(result).toBe('JOHN');
     });
@@ -108,7 +115,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     it('should not warn in production environment', () => {
       const originalEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
-      
+
       try {
         interpolate('Hello {{missing}}!', {});
         expect(consoleSpy).not.toHaveBeenCalled();
@@ -120,7 +127,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     it('should handle undefined process object', () => {
       const originalProcess = global.process;
       delete (global as any).process;
-      
+
       try {
         const result = interpolate('Hello {{missing}}!', {});
         expect(result).toBe('Hello {{missing}}!');
@@ -148,7 +155,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
         const [, currency = 'USD'] = (format || '').split(':');
         return `${currency} ${value}`;
       });
-      
+
       const result = interpolate('Price: {{amount:currency:EUR}}', { amount: '100' }, formatters);
       expect(result).toBe('Price: EUR 100');
     });
@@ -169,7 +176,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       formatters.set('error', () => {
         throw new Error('Formatter failed');
       });
-      
+
       const result = interpolate('{{value:error}}', { value: 'test' }, formatters);
       expect(result).toBe('test');
       expect(errorSpy).toHaveBeenCalledWith('[i18n] Formatter error for error:', expect.any(Error));
@@ -202,12 +209,15 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       Object.defineProperty(params, 'problematic', {
         get() {
           throw new Error('Property access error');
-        }
+        },
       });
-      
+
       const result = interpolate('{{problematic}}', params);
       expect(result).toBe('{{problematic}}'); // Should return original match
-      expect(errorSpy).toHaveBeenCalledWith('[i18n] Parameter interpolation error:', expect.any(Error));
+      expect(errorSpy).toHaveBeenCalledWith(
+        '[i18n] Parameter interpolation error:',
+        expect.any(Error)
+      );
     });
 
     // Line 49-54: Main catch block
@@ -238,7 +248,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     it('should wrap function in try-catch for safety', () => {
       const target = { a: 1 };
       const source = { b: 2 };
-      
+
       expect(() => deepMerge(target, source)).not.toThrow();
     });
 
@@ -247,7 +257,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       const target = { a: 1, nested: { x: 1 } };
       const source = { b: 2 };
       const result = deepMerge(target, source);
-      
+
       expect(result).not.toBe(target);
       expect(result.nested).toBe(target.nested); // Shallow copy
     });
@@ -257,7 +267,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       const target = { a: 1 };
       const source = { b: 2, c: 3 };
       const result = deepMerge(target, source);
-      
+
       expect(result).toEqual({ a: 1, b: 2, c: 3 });
     });
 
@@ -265,7 +275,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       const target = { a: 1 };
       const source = { b: undefined, c: 3 };
       const result = deepMerge(target, source);
-      
+
       expect(result).toEqual({ a: 1, c: 3 });
     });
 
@@ -274,7 +284,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       const target = { nested: { a: 1, b: 2 } };
       const source = { nested: { b: 3, c: 4 } };
       const result = deepMerge(target, source);
-      
+
       expect(result).toEqual({ nested: { a: 1, b: 3, c: 4 } });
     });
 
@@ -282,7 +292,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       const target = { arr: [1, 2] };
       const source = { arr: [3, 4] };
       const result = deepMerge(target, source);
-      
+
       expect(result.arr).toEqual([3, 4]); // Should replace, not merge
     });
 
@@ -292,7 +302,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       const target = { date: targetDate };
       const source = { date: sourceDate };
       const result = deepMerge(target, source);
-      
+
       expect(result.date).toBe(sourceDate);
     });
 
@@ -300,7 +310,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       const target = { nested: { a: 1 } };
       const source = { nested: null };
       const result = deepMerge(target, source);
-      
+
       expect(result.nested).toBeNull();
     });
 
@@ -309,23 +319,23 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       const target = { a: 1 };
       const source = { a: 2, b: 'string', c: true };
       const result = deepMerge(target, source);
-      
+
       expect(result).toEqual({ a: 2, b: 'string', c: true });
     });
 
     // Line 86-91: Error handling
     it('should handle merge errors gracefully (line 86-91)', () => {
       const target = { a: 1 };
-      
+
       // Create source with problematic property
       const source = {};
       Object.defineProperty(source, 'problematic', {
         get() {
           throw new Error('Property access error');
         },
-        enumerable: true
+        enumerable: true,
       });
-      
+
       const result = deepMerge(target, source);
       expect(result).toEqual(target); // Should return original target
       expect(errorSpy).toHaveBeenCalledWith('[i18n] DeepMerge error:', expect.any(Error));
@@ -397,9 +407,9 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       Object.defineProperty(obj, 'problematic', {
         get() {
           throw new Error('Property access error');
-        }
+        },
       });
-      
+
       const result = getNestedValue(obj, 'problematic.nested');
       expect(result).toBeUndefined();
       expect(errorSpy).toHaveBeenCalledWith('[i18n] getNestedValue error:', expect.any(Error));
@@ -410,7 +420,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     // Line 121-126: Function signature and Map initialization
     it('should return cache object with get, set, clear methods', () => {
       const cache = createCache<string>();
-      
+
       expect(cache).toHaveProperty('get');
       expect(cache).toHaveProperty('set');
       expect(cache).toHaveProperty('clear');
@@ -422,7 +432,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     // Line 127: const cache = new Map<string, T>();
     it('should use Map internally for storage', () => {
       const cache = createCache<number>();
-      
+
       cache.set('test', 123);
       expect(cache.get('test')).toBe(123);
     });
@@ -430,7 +440,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     // Line 130-131: get method
     it('should implement get method (line 130-131)', () => {
       const cache = createCache<string>();
-      
+
       expect(cache.get('missing')).toBeUndefined();
       cache.set('key', 'value');
       expect(cache.get('key')).toBe('value');
@@ -439,10 +449,10 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     // Line 132-134: set method
     it('should implement set method (line 132-134)', () => {
       const cache = createCache<number>();
-      
+
       cache.set('number', 42);
       expect(cache.get('number')).toBe(42);
-      
+
       // Overwrite existing value
       cache.set('number', 100);
       expect(cache.get('number')).toBe(100);
@@ -451,11 +461,11 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     // Line 135: clear method
     it('should implement clear method (line 135)', () => {
       const cache = createCache<string>();
-      
+
       cache.set('key1', 'value1');
       cache.set('key2', 'value2');
       expect(cache.get('key1')).toBe('value1');
-      
+
       cache.clear();
       expect(cache.get('key1')).toBeUndefined();
       expect(cache.get('key2')).toBeUndefined();
@@ -466,11 +476,11 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       const stringCache = createCache<string>();
       const numberCache = createCache<number>();
       const objectCache = createCache<{ name: string }>();
-      
+
       stringCache.set('test', 'value');
       numberCache.set('test', 123);
       objectCache.set('test', { name: 'test' });
-      
+
       expect(stringCache.get('test')).toBe('value');
       expect(numberCache.get('test')).toBe(123);
       expect(objectCache.get('test')).toEqual({ name: 'test' });
@@ -488,9 +498,9 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     // Line 159: const rules = customRules || defaultPluralRules;
     it('should use custom rules when provided (line 159)', () => {
       const customRules = {
-        en: (count: number) => count === 0 ? 'empty' : 'nonempty'
+        en: (count: number) => (count === 0 ? 'empty' : 'nonempty'),
       };
-      
+
       expect(getPluralForm('en', 0, customRules)).toBe('empty');
       expect(getPluralForm('en', 5, customRules)).toBe('nonempty');
     });
@@ -506,7 +516,7 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
       expect(getPluralForm('fr', 0)).toBe('one'); // French rule: 0 and 1 are 'one'
       expect(getPluralForm('fr', 1)).toBe('one');
       expect(getPluralForm('fr', 2)).toBe('other');
-      
+
       // Unknown locale should fallback to English
       expect(getPluralForm('unknown', 0)).toBe('other');
       expect(getPluralForm('unknown', 1)).toBe('one');
@@ -517,9 +527,9 @@ describe('Line-by-Line Test Coverage - Utils Functions', () => {
     it('should call rule function with count and return result (line 161)', () => {
       const mockRule = vi.fn((count: number) => `count-${count}`);
       const customRules = { test: mockRule };
-      
+
       const result = getPluralForm('test', 42, customRules);
-      
+
       expect(mockRule).toHaveBeenCalledWith(42);
       expect(result).toBe('count-42');
     });

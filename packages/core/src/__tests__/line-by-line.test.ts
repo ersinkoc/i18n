@@ -3,8 +3,8 @@ import { createI18n } from '../core';
 import type { I18nConfig, Messages } from '../types';
 
 interface TestMessages extends Messages {
-  'simple': 'Simple text';
-  'param': 'Hello {{name}}!';
+  simple: 'Simple text';
+  param: 'Hello {{name}}!';
   'nested.key': 'Nested value';
   'number.format': 'Price: {{price:number}}';
   'date.format': 'Date: {{date:date}}';
@@ -16,11 +16,11 @@ interface TestMessages extends Messages {
 
 describe('Line-by-Line Test Coverage - Core Package', () => {
   let consoleSpy: any;
-  
+
   beforeEach(() => {
     consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
-  
+
   afterEach(() => {
     consoleSpy.mockRestore();
   });
@@ -32,7 +32,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple text' } },
       };
-      
+
       const instance = createI18n(config);
       expect(instance).toBeDefined();
       expect(typeof instance.t).toBe('function');
@@ -59,22 +59,26 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'fr',
         messages: { fr: { simple: 'Simple' } },
       });
-      
+
       expect(i18n.locale).toBe('fr');
     });
 
     it('should handle null locale in config', () => {
-      expect(() => createI18n({
-        locale: null as any,
-        messages: { en: { simple: 'Simple' } },
-      })).toThrow();
+      expect(() =>
+        createI18n({
+          locale: null as any,
+          messages: { en: { simple: 'Simple' } },
+        })
+      ).toThrow();
     });
 
     it('should handle undefined locale in config', () => {
-      expect(() => createI18n({
-        locale: undefined as any,
-        messages: { en: { simple: 'Simple' } },
-      })).toThrow();
+      expect(() =>
+        createI18n({
+          locale: undefined as any,
+          messages: { en: { simple: 'Simple' } },
+        })
+      ).toThrow();
     });
 
     // Line 24: const fallbackLocale = config.fallbackLocale;
@@ -82,12 +86,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
       const i18n = createI18n({
         locale: 'fr',
         fallbackLocale: 'en',
-        messages: { 
+        messages: {
           fr: { simple: 'Simple' },
-          en: { simple: 'Simple EN' }
+          en: { simple: 'Simple EN' },
         },
       });
-      
+
       expect(i18n.fallbackLocale).toBe('en');
     });
 
@@ -96,7 +100,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       expect(i18n.fallbackLocale).toBeUndefined();
     });
 
@@ -107,17 +111,19 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: originalMessages,
       });
-      
+
       // Verify it's a copy, not the same reference
       expect(i18n.messages).not.toBe(originalMessages);
       expect(i18n.messages).toEqual(originalMessages);
     });
 
     it('should handle null messages', () => {
-      expect(() => createI18n({
-        locale: 'en',
-        messages: null as any,
-      })).toThrow();
+      expect(() =>
+        createI18n({
+          locale: 'en',
+          messages: null as any,
+        })
+      ).toThrow();
     });
 
     it('should handle empty messages object', () => {
@@ -125,7 +131,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: {},
       });
-      
+
       expect(i18n.messages).toEqual({});
     });
 
@@ -137,7 +143,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         messages: { en: { simple: 'Simple' } },
         plugins: [testPlugin],
       });
-      
+
       // Access plugins through addPlugin/removePlugin to verify they exist
       expect(() => i18n.removePlugin('test')).not.toThrow();
     });
@@ -148,7 +154,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         messages: { en: { simple: 'Simple' } },
         // plugins is undefined
       });
-      
+
       expect(() => i18n.addPlugin({ name: 'test' })).not.toThrow();
     });
 
@@ -158,7 +164,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         messages: { en: { simple: 'Simple' } },
         plugins: null as any,
       });
-      
+
       expect(() => i18n.addPlugin({ name: 'test' })).not.toThrow();
     });
 
@@ -168,15 +174,15 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       let callbackCalled = false;
       const unsubscribe = i18n.subscribe(() => {
         callbackCalled = true;
       });
-      
+
       i18n.setLocale('en'); // Same locale, shouldn't trigger
       expect(callbackCalled).toBe(false);
-      
+
       unsubscribe();
     });
 
@@ -186,12 +192,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { param: 'Hello {{name}}!' } },
       });
-      
+
       // First call should populate cache
       const result1 = i18n.t('param', { name: 'John' });
       // Second call should use cache
       const result2 = i18n.t('param', { name: 'John' });
-      
+
       expect(result1).toBe(result2);
       expect(result1).toBe('Hello John!');
     });
@@ -202,7 +208,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       // Verify built-in formatters exist
       expect(() => i18n.formatNumber(123)).not.toThrow();
       expect(() => i18n.formatDate(new Date())).not.toThrow();
@@ -216,7 +222,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       // Test typeof check on line 34
       expect(i18n.formatNumber(123)).toBeTruthy();
       expect(i18n.formatNumber('123' as any)).toBe('123'); // Should return String(value)
@@ -231,11 +237,11 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         formats: {
           number: {
             currency: { style: 'currency', currency: 'USD' },
-            default: { minimumFractionDigits: 2 }
-          }
-        }
+            default: { minimumFractionDigits: 2 },
+          },
+        },
       });
-      
+
       // Test options path on line 35
       expect(i18n.formatNumber(123, 'currency')).toContain('$');
       expect(i18n.formatNumber(123)).toContain('.00'); // default format
@@ -246,19 +252,19 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
       const i18n = createI18n({
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
-        formats: null as any
+        formats: null as any,
       });
-      
+
       expect(() => i18n.formatNumber(123)).not.toThrow();
     });
 
-    // Lines 39-43: Date formatter  
+    // Lines 39-43: Date formatter
     it('should set date formatter with instanceof check (line 40)', () => {
       const i18n = createI18n({
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       const date = new Date('2024-01-01');
       expect(i18n.formatDate(date)).toBeTruthy();
       expect(i18n.formatDate('2024-01-01' as any)).toBe('2024-01-01'); // Should return String(value)
@@ -272,11 +278,11 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         formats: {
           date: {
             short: { dateStyle: 'short' },
-            default: { year: 'numeric' }
-          }
-        }
+            default: { year: 'numeric' },
+          },
+        },
       });
-      
+
       const date = new Date('2024-01-01');
       expect(i18n.formatDate(date, 'short')).toBeTruthy();
       expect(i18n.formatDate(date)).toContain('2024'); // default format
@@ -288,7 +294,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       // This would use the currency formatter internally
       expect(() => i18n.formatNumber(123)).not.toThrow();
     });
@@ -298,17 +304,17 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Price: {{amount:currency:EUR}}' } },
       });
-      
+
       // Test currency parsing: const [, currency = 'USD'] = (format || '').split(':');
       const result = i18n.t('test', { amount: 123 });
       expect(result).toContain('€'); // EUR currency symbol
-      
+
       // Test default USD when no currency specified
       const i18nUSD = createI18n({
         locale: 'en',
         messages: { en: { test: 'Price: {{amount:currency}}' } },
       });
-      
+
       const resultUSD = i18nUSD.t('test', { amount: 123 });
       expect(resultUSD).toContain('$'); // USD currency symbol
     });
@@ -318,7 +324,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Price: {{amount:currency:}}' } },
       });
-      
+
       // Empty currency should default to USD
       const result = i18n.t('test', { amount: 123 });
       expect(result).toContain('$');
@@ -329,7 +335,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Price: {{amount:currency}}' } },
       });
-      
+
       const result = i18n.t('test', { amount: 123 });
       expect(result).toContain('$'); // Should default to USD
     });
@@ -340,15 +346,15 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should register plugin formatters (line 56-58)', () => {
       const customPlugin = {
         name: 'custom',
-        format: (value: any) => `CUSTOM:${value}`
+        format: (value: any) => `CUSTOM:${value}`,
       };
-      
+
       const i18n = createI18n({
         locale: 'en',
         messages: { en: { test: 'Value: {{val:custom}}' } },
         plugins: [customPlugin],
       });
-      
+
       const result = i18n.t('test', { val: 'test' });
       expect(result).toBe('Value: CUSTOM:test');
     });
@@ -356,27 +362,31 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should handle plugins without format function', () => {
       const pluginWithoutFormat = {
         name: 'no-format',
-        transform: (key: any, value: string) => value.toUpperCase()
+        transform: (key: any, value: string) => value.toUpperCase(),
       };
-      
-      expect(() => createI18n({
-        locale: 'en',
-        messages: { en: { simple: 'Simple' } },
-        plugins: [pluginWithoutFormat],
-      })).not.toThrow();
+
+      expect(() =>
+        createI18n({
+          locale: 'en',
+          messages: { en: { simple: 'Simple' } },
+          plugins: [pluginWithoutFormat],
+        })
+      ).not.toThrow();
     });
 
     it('should handle null plugin format function', () => {
       const pluginWithNullFormat = {
         name: 'null-format',
-        format: null as any
+        format: null as any,
       };
-      
-      expect(() => createI18n({
-        locale: 'en',
-        messages: { en: { simple: 'Simple' } },
-        plugins: [pluginWithNullFormat],
-      })).not.toThrow();
+
+      expect(() =>
+        createI18n({
+          locale: 'en',
+          messages: { en: { simple: 'Simple' } },
+          plugins: [pluginWithNullFormat],
+        })
+      ).not.toThrow();
     });
   });
 
@@ -387,7 +397,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       expect(i18n.t('simple')).toBe('Simple');
     });
 
@@ -395,12 +405,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should get localeMessages from messages object', () => {
       const i18n = createI18n({
         locale: 'en',
-        messages: { 
+        messages: {
           en: { simple: 'English' },
-          fr: { simple: 'Français' }
+          fr: { simple: 'Français' },
         },
       });
-      
+
       expect(i18n.t('simple')).toBe('English');
       i18n.setLocale('fr');
       expect(i18n.t('simple')).toBe('Français');
@@ -412,7 +422,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       i18n.setLocale('nonexistent');
       expect(i18n.t('simple')).toBe('simple'); // Should fallback to key
     });
@@ -422,7 +432,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {}, fr: { simple: 'French' } },
       });
-      
+
       expect(i18n.t('simple')).toBe('simple'); // Should return key when not found
     });
 
@@ -430,17 +440,17 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should call getNestedValue with correct parameters', () => {
       const i18n = createI18n({
         locale: 'en',
-        messages: { 
-          en: { 
-            nested: { 
-              deep: { 
-                key: 'Deep value' 
-              } 
-            } 
-          } 
+        messages: {
+          en: {
+            nested: {
+              deep: {
+                key: 'Deep value',
+              },
+            },
+          },
         },
       });
-      
+
       expect(i18n.t('nested.deep.key' as any)).toBe('Deep value');
     });
   });
@@ -452,19 +462,19 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { param: 'Hello {{name}}!' } },
       });
-      
+
       expect(i18n.t('param', { name: 'World' })).toBe('Hello World!');
     });
 
     it('should use currentLocale as default for locale parameter (line 71)', () => {
       const i18n = createI18n({
         locale: 'fr',
-        messages: { 
+        messages: {
           en: { simple: 'English' },
-          fr: { simple: 'Français' }
+          fr: { simple: 'Français' },
         },
       });
-      
+
       expect(i18n.t('simple')).toBe('Français'); // Should use currentLocale (fr)
     });
 
@@ -474,7 +484,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       // This should not throw even with invalid input
       expect(() => i18n.t(Symbol() as any)).not.toThrow();
     });
@@ -485,14 +495,14 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { param: 'Hello {{name}}!' } },
       });
-      
+
       // First call should populate cache
       const result1 = i18n.t('param', { name: 'John' });
       // Second call should use cache (faster)
       const start = performance.now();
       const result2 = i18n.t('param', { name: 'John' });
       const end = performance.now();
-      
+
       expect(result1).toBe(result2);
       expect(end - start).toBeLessThan(1); // Should be very fast (cached)
     });
@@ -502,10 +512,10 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { param: 'Hello {{name}}!' } },
       });
-      
+
       const circular: any = { name: 'John' };
       circular.self = circular;
-      
+
       // Should not throw on circular reference
       expect(() => i18n.t('param', circular)).not.toThrow();
     });
@@ -516,10 +526,10 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { param: 'Hello {{name}}!' } },
       });
-      
+
       // Prime the cache
       i18n.t('param', { name: 'John' });
-      
+
       // This should return cached result
       const result = i18n.t('param', { name: 'John' });
       expect(result).toBe('Hello John!');
@@ -531,7 +541,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { simple: 'Simple' } },
       });
-      
+
       expect(i18n.t('simple')).toBe('Simple');
     });
 
@@ -540,12 +550,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
       const i18n = createI18n({
         locale: 'fr',
         fallbackLocale: 'en',
-        messages: { 
+        messages: {
           en: { simple: 'English fallback' },
-          fr: { other: 'Français' }
+          fr: { other: 'Français' },
         },
       });
-      
+
       // 'simple' doesn't exist in 'fr', should fallback to 'en'
       expect(i18n.t('simple')).toBe('English fallback');
     });
@@ -554,12 +564,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
       const i18n = createI18n({
         locale: 'fr',
         fallbackLocale: 'en',
-        messages: { 
+        messages: {
           en: { simple: 'English' },
-          fr: { simple: 'Français' }
+          fr: { simple: 'Français' },
         },
       });
-      
+
       expect(i18n.t('simple')).toBe('Français'); // Should not use fallback
     });
 
@@ -569,7 +579,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         // No fallbackLocale
         messages: { fr: { simple: 'Français' } },
       });
-      
+
       expect(i18n.t('nonexistent')).toBe('nonexistent'); // Should return key
     });
 
@@ -579,7 +589,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         fallbackLocale: 'en',
         messages: { en: { simple: 'English' } },
       });
-      
+
       expect(i18n.t('nonexistent')).toBe('nonexistent'); // Should not infinite loop
     });
 
@@ -590,7 +600,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         messages: { en: {} },
         warnOnMissingTranslations: true,
       });
-      
+
       i18n.t('missing');
       expect(consoleSpy).toHaveBeenCalledWith('[i18n] Missing translation: missing for locale: en');
     });
@@ -601,7 +611,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         messages: { en: {} },
         warnOnMissingTranslations: false,
       });
-      
+
       i18n.t('missing');
       expect(consoleSpy).not.toHaveBeenCalled();
     });
@@ -609,14 +619,14 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should not warn in production environment', () => {
       const originalEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
-      
+
       try {
         const i18n = createI18n({
           locale: 'en',
           messages: { en: {} },
           warnOnMissingTranslations: true,
         });
-        
+
         i18n.t('missing');
         expect(consoleSpy).not.toHaveBeenCalled();
       } finally {
@@ -627,14 +637,14 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should handle undefined process object', () => {
       const originalProcess = global.process;
       delete (global as any).process;
-      
+
       try {
         const i18n = createI18n({
           locale: 'en',
           messages: { en: {} },
           warnOnMissingTranslations: true,
         });
-        
+
         expect(() => i18n.t('missing')).not.toThrow();
       } finally {
         global.process = originalProcess;
@@ -647,7 +657,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       expect(i18n.t('missing.key')).toBe('missing.key');
     });
 
@@ -655,15 +665,15 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should handle pluralization when count parameter exists (line 93)', () => {
       const i18n = createI18n({
         locale: 'en',
-        messages: { 
-          en: { 
+        messages: {
+          en: {
             'items.zero': 'No items',
             'items.one': 'One item',
-            'items.other': '{{count}} items'
-          } 
+            'items.other': '{{count}} items',
+          },
         },
       });
-      
+
       expect(i18n.t('items', { count: 0 })).toBe('No items');
       expect(i18n.t('items', { count: 1 })).toBe('One item');
       expect(i18n.t('items', { count: 5 })).toBe('5 items');
@@ -672,14 +682,14 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should check count is number type (line 93)', () => {
       const i18n = createI18n({
         locale: 'en',
-        messages: { 
-          en: { 
-            'items': 'Items',
-            'items.other': '{{count}} items'
-          } 
+        messages: {
+          en: {
+            items: 'Items',
+            'items.other': '{{count}} items',
+          },
         },
       });
-      
+
       // count is string, should not use pluralization
       expect(i18n.t('items', { count: '5' as any })).toBe('Items');
     });
@@ -689,27 +699,27 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { items: 'Items' } },
       });
-      
+
       expect(i18n.t('items')).toBe('Items'); // No params, no pluralization
     });
 
     // Line 94: const pluralForm = getPluralForm(locale, params.count, config.pluralizationRules);
     it('should call getPluralForm with correct parameters', () => {
       const customRules = {
-        en: (count: number) => count === 1 ? 'single' : 'multiple'
+        en: (count: number) => (count === 1 ? 'single' : 'multiple'),
       };
-      
+
       const i18n = createI18n({
         locale: 'en',
-        messages: { 
-          en: { 
+        messages: {
+          en: {
             'test.single': 'Single item',
-            'test.multiple': 'Multiple items'
-          } 
+            'test.multiple': 'Multiple items',
+          },
         },
         pluralizationRules: customRules,
       });
-      
+
       expect(i18n.t('test', { count: 1 })).toBe('Single item');
       expect(i18n.t('test', { count: 2 })).toBe('Multiple items');
     });
@@ -718,28 +728,28 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should construct plural key and get plural message (line 95-96)', () => {
       const i18n = createI18n({
         locale: 'en',
-        messages: { 
-          en: { 
-            'base': 'Base message',
-            'base.other': 'Plural message'
-          } 
+        messages: {
+          en: {
+            base: 'Base message',
+            'base.other': 'Plural message',
+          },
         },
       });
-      
+
       expect(i18n.t('base', { count: 5 })).toBe('Plural message');
     });
 
     it('should use original message if plural message not found (line 97-99)', () => {
       const i18n = createI18n({
         locale: 'en',
-        messages: { 
-          en: { 
-            'base': 'Base message {{count}}'
+        messages: {
+          en: {
+            base: 'Base message {{count}}',
             // No plural forms defined
-          } 
+          },
         },
       });
-      
+
       expect(i18n.t('base', { count: 5 })).toBe('Base message 5');
     });
 
@@ -747,55 +757,57 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should apply plugin transforms in order (line 104-107)', () => {
       const plugin1 = {
         name: 'plugin1',
-        transform: (key: any, value: string) => value.toUpperCase()
+        transform: (key: any, value: string) => value.toUpperCase(),
       };
-      
+
       const plugin2 = {
-        name: 'plugin2', 
-        transform: (key: any, value: string) => `[${value}]`
+        name: 'plugin2',
+        transform: (key: any, value: string) => `[${value}]`,
       };
-      
+
       const i18n = createI18n({
         locale: 'en',
         messages: { en: { test: 'hello' } },
         plugins: [plugin1, plugin2],
       });
-      
+
       expect(i18n.t('test')).toBe('[HELLO]'); // Both plugins applied in order
     });
 
     it('should skip plugins without transform function', () => {
       const pluginWithoutTransform = {
-        name: 'no-transform'
+        name: 'no-transform',
         // No transform function
       };
-      
-      expect(() => createI18n({
-        locale: 'en',
-        messages: { en: { test: 'hello' } },
-        plugins: [pluginWithoutTransform],
-      })).not.toThrow();
+
+      expect(() =>
+        createI18n({
+          locale: 'en',
+          messages: { en: { test: 'hello' } },
+          plugins: [pluginWithoutTransform],
+        })
+      ).not.toThrow();
     });
 
     it('should handle plugin transform errors (line 108-112)', () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      
+
       const faultyPlugin = {
         name: 'faulty',
         transform: () => {
           throw new Error('Plugin error');
-        }
+        },
       };
-      
+
       const i18n = createI18n({
         locale: 'en',
         messages: { en: { test: 'hello' } },
         plugins: [faultyPlugin],
       });
-      
+
       expect(() => i18n.t('test')).not.toThrow();
       expect(errorSpy).toHaveBeenCalledWith('[i18n] Plugin faulty transform:', expect.any(Error));
-      
+
       errorSpy.mockRestore();
     });
 
@@ -805,7 +817,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Hello {{name}}!' } },
       });
-      
+
       expect(i18n.t('test', { name: 'World' })).toBe('Hello World!');
     });
 
@@ -814,7 +826,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Hello World!' } },
       });
-      
+
       expect(i18n.t('test')).toBe('Hello World!');
     });
 
@@ -824,10 +836,10 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Hello {{name}}!' } },
       });
-      
+
       const result1 = i18n.t('test', { name: 'John' });
       const result2 = i18n.t('test', { name: 'John' });
-      
+
       expect(result1).toBe(result2);
       expect(result1).toBe('Hello John!');
     });
@@ -835,13 +847,13 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     // Lines 123-128: Error handling
     it.skip('should catch and handle errors in translate function (line 123-127)', () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      
+
       // Force an error by providing circular reference that breaks JSON.stringify
       const i18n = createI18n({
         locale: 'en',
         messages: { en: { test: 'Hello' } },
       });
-      
+
       // Mock translationCache.get to throw an error
       const originalGet = (i18n as any).translationCache?.get;
       if (originalGet) {
@@ -849,10 +861,10 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
           throw new Error('Cache error');
         };
       }
-      
+
       const result = i18n.t('test');
       expect(result).toBe('test'); // Should fallback to key
-      
+
       errorSpy.mockRestore();
     });
   });
@@ -864,7 +876,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Hello {{name}}!' } },
       });
-      
+
       expect(i18n.t('test', { name: 'World' })).toBe('Hello World!');
     });
 
@@ -874,7 +886,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Hello {{name}}!' } },
       });
-      
+
       expect(i18n.t('test', { name: 'World' })).toBe('Hello World!');
       expect(i18n.t('test')).toBe('Hello {{name}}!'); // No params
     });
@@ -885,7 +897,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { '123': 'Number key' } },
       });
-      
+
       expect(i18n.t(123 as any)).toBe('Number key');
       expect(i18n.t(null as any)).toBe('null');
       expect(i18n.t(undefined as any)).toBe('undefined');
@@ -899,7 +911,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       expect(() => i18n.setLocale('')).toThrow('[i18n] Invalid locale provided');
       expect(() => i18n.setLocale(null as any)).toThrow('[i18n] Invalid locale provided');
       expect(() => i18n.setLocale(undefined as any)).toThrow('[i18n] Invalid locale provided');
@@ -913,12 +925,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       i18n.subscribe(() => callbackCount++);
-      
+
       i18n.setLocale('en'); // Same locale
       expect(callbackCount).toBe(0);
-      
+
       i18n.setLocale('fr'); // Different locale
       expect(callbackCount).toBe(1);
     });
@@ -929,7 +941,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'English' }, fr: { test: 'Français' } },
       });
-      
+
       expect(i18n.locale).toBe('en');
       i18n.setLocale('fr');
       expect(i18n.locale).toBe('fr');
@@ -941,13 +953,13 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Hello {{name}}!' }, fr: { test: 'Bonjour {{name}}!' } },
       });
-      
+
       // Prime cache
       i18n.t('test', { name: 'John' });
-      
+
       // Change locale should clear cache
       i18n.setLocale('fr');
-      
+
       // This should return French version, not cached English
       expect(i18n.t('test', { name: 'John' })).toBe('Bonjour John!');
     });
@@ -958,36 +970,36 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       const listener1 = vi.fn();
       const listener2 = vi.fn();
-      
+
       i18n.subscribe(listener1);
       i18n.subscribe(listener2);
-      
+
       i18n.setLocale('fr');
-      
+
       expect(listener1).toHaveBeenCalledWith('fr');
       expect(listener2).toHaveBeenCalledWith('fr');
     });
 
     it('should handle listener errors (line 147-151)', () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      
+
       const i18n = createI18n({
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       const faultyListener = () => {
         throw new Error('Listener error');
       };
-      
+
       i18n.subscribe(faultyListener);
-      
+
       expect(() => i18n.setLocale('fr')).not.toThrow();
       expect(errorSpy).toHaveBeenCalledWith('[i18n] Locale change listener:', expect.any(Error));
-      
+
       errorSpy.mockRestore();
     });
   });
@@ -999,10 +1011,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       expect(() => i18n.addMessages('', {})).toThrow('[i18n] Invalid locale provided');
       expect(() => i18n.addMessages(null as any, {})).toThrow('[i18n] Invalid locale provided');
-      expect(() => i18n.addMessages(undefined as any, {})).toThrow('[i18n] Invalid locale provided');
+      expect(() => i18n.addMessages(undefined as any, {})).toThrow(
+        '[i18n] Invalid locale provided'
+      );
       expect(() => i18n.addMessages(123 as any, {})).toThrow('[i18n] Invalid locale provided');
     });
 
@@ -1012,10 +1026,14 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       expect(() => i18n.addMessages('en', null as any)).toThrow('[i18n] Invalid messages provided');
-      expect(() => i18n.addMessages('en', undefined as any)).toThrow('[i18n] Invalid messages provided');
-      expect(() => i18n.addMessages('en', 'string' as any)).toThrow('[i18n] Invalid messages provided');
+      expect(() => i18n.addMessages('en', undefined as any)).toThrow(
+        '[i18n] Invalid messages provided'
+      );
+      expect(() => i18n.addMessages('en', 'string' as any)).toThrow(
+        '[i18n] Invalid messages provided'
+      );
       expect(() => i18n.addMessages('en', 123 as any)).toThrow('[i18n] Invalid messages provided');
     });
 
@@ -1025,7 +1043,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       expect(() => i18n.addMessages('en', { newKey: 'newValue' })).not.toThrow();
     });
 
@@ -1035,7 +1053,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { existing: 'existing' } },
       });
-      
+
       i18n.addMessages('fr', { newKey: 'French' });
       i18n.setLocale('fr');
       expect(i18n.t('newKey')).toBe('French');
@@ -1046,7 +1064,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { existing: 'existing' } },
       });
-      
+
       i18n.addMessages('en', { newKey: 'new' });
       expect(i18n.t('existing')).toBe('existing');
       expect(i18n.t('newKey')).toBe('new');
@@ -1062,53 +1080,56 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
             processed[key] = `[${locale}] ${messages[key]}`;
           }
           return processed;
-        }
+        },
       };
-      
+
       const i18n = createI18n({
         locale: 'en',
         messages: { en: {} },
         plugins: [preprocessPlugin],
       });
-      
+
       i18n.addMessages('en', { test: 'Test' });
       expect(i18n.t('test')).toBe('[en] Test');
     });
 
     it('should skip plugins without beforeLoad function', () => {
       const pluginWithoutBeforeLoad = {
-        name: 'no-beforeload'
+        name: 'no-beforeload',
         // No beforeLoad function
       };
-      
+
       const i18n = createI18n({
         locale: 'en',
         messages: { en: {} },
         plugins: [pluginWithoutBeforeLoad],
       });
-      
+
       expect(() => i18n.addMessages('en', { test: 'Test' })).not.toThrow();
     });
 
     it('should handle beforeLoad plugin errors (line 176-180)', () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      
+
       const faultyPlugin = {
         name: 'faulty-beforeload',
         beforeLoad: () => {
           throw new Error('BeforeLoad error');
-        }
+        },
       };
-      
+
       const i18n = createI18n({
         locale: 'en',
         messages: { en: {} },
         plugins: [faultyPlugin],
       });
-      
+
       expect(() => i18n.addMessages('en', { test: 'Test' })).not.toThrow();
-      expect(errorSpy).toHaveBeenCalledWith('[i18n] Plugin faulty-beforeload beforeLoad:', expect.any(Error));
-      
+      expect(errorSpy).toHaveBeenCalledWith(
+        '[i18n] Plugin faulty-beforeload beforeLoad:',
+        expect.any(Error)
+      );
+
       errorSpy.mockRestore();
     });
 
@@ -1118,12 +1139,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { existing: 'existing', nested: { old: 'old' } } },
       });
-      
-      i18n.addMessages('en', { 
-        newKey: 'new', 
-        nested: { new: 'new' } 
+
+      i18n.addMessages('en', {
+        newKey: 'new',
+        nested: { new: 'new' },
       });
-      
+
       expect(i18n.t('existing')).toBe('existing');
       expect(i18n.t('newKey')).toBe('new');
       expect(i18n.t('nested.old' as any)).toBe('old');
@@ -1134,46 +1155,49 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should apply afterLoad plugins (line 188-190)', () => {
       let afterLoadCalled = false;
       let afterLoadLocale = '';
-      
+
       const postprocessPlugin = {
         name: 'postprocess',
         afterLoad: (locale: string, _messages: any) => {
           afterLoadCalled = true;
           afterLoadLocale = locale;
-        }
+        },
       };
-      
+
       const i18n = createI18n({
         locale: 'en',
         messages: { en: {} },
         plugins: [postprocessPlugin],
       });
-      
+
       i18n.addMessages('fr', { test: 'Test' });
-      
+
       expect(afterLoadCalled).toBe(true);
       expect(afterLoadLocale).toBe('fr');
     });
 
     it('should handle afterLoad plugin errors (line 191-195)', () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      
+
       const faultyPlugin = {
         name: 'faulty-afterload',
         afterLoad: () => {
           throw new Error('AfterLoad error');
-        }
+        },
       };
-      
+
       const i18n = createI18n({
         locale: 'en',
         messages: { en: {} },
         plugins: [faultyPlugin],
       });
-      
+
       expect(() => i18n.addMessages('en', { test: 'Test' })).not.toThrow();
-      expect(errorSpy).toHaveBeenCalledWith('[i18n] Plugin faulty-afterload afterLoad:', expect.any(Error));
-      
+      expect(errorSpy).toHaveBeenCalledWith(
+        '[i18n] Plugin faulty-afterload afterLoad:',
+        expect.any(Error)
+      );
+
       errorSpy.mockRestore();
     });
 
@@ -1183,13 +1207,13 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Old value' } },
       });
-      
+
       // Prime cache
       expect(i18n.t('test')).toBe('Old value');
-      
+
       // Add new messages should clear cache
       i18n.addMessages('en', { test: 'New value' });
-      
+
       expect(i18n.t('test')).toBe('New value');
     });
 
@@ -1205,12 +1229,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
     it('should use provided locale or default to currentLocale (line 209)', () => {
       const i18n = createI18n({
         locale: 'en',
-        messages: { 
+        messages: {
           en: { test: 'English' },
-          fr: { test: 'Français' }
+          fr: { test: 'Français' },
         },
       });
-      
+
       expect(i18n.hasTranslation('test')).toBe(true); // uses currentLocale (en)
       expect(i18n.hasTranslation('test', 'fr')).toBe(true); // uses provided locale
       expect(i18n.hasTranslation('test', 'de')).toBe(false); // non-existent locale
@@ -1222,7 +1246,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { '123': 'Number key' } },
       });
-      
+
       expect(i18n.hasTranslation(123 as any)).toBe(true);
     });
 
@@ -1232,7 +1256,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { existing: 'exists' } },
       });
-      
+
       expect(i18n.hasTranslation('existing')).toBe(true);
       expect(i18n.hasTranslation('nonexistent')).toBe(false);
     });
@@ -1245,12 +1269,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       const testPlugin = {
         name: 'test',
-        transform: (key: any, value: string) => value.toUpperCase()
+        transform: (key: any, value: string) => value.toUpperCase(),
       };
-      
+
       i18n.addPlugin(testPlugin);
       expect(i18n.t('test')).toBe('TEST'); // Plugin should be applied
     });
@@ -1261,12 +1285,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Value: {{val:custom}}' } },
       });
-      
+
       const formatterPlugin = {
         name: 'custom',
-        format: (value: any) => `CUSTOM:${value}`
+        format: (value: any) => `CUSTOM:${value}`,
       };
-      
+
       i18n.addPlugin(formatterPlugin);
       expect(i18n.t('test', { val: 'test' })).toBe('Value: CUSTOM:test');
     });
@@ -1276,12 +1300,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       const pluginWithoutFormat = {
         name: 'no-format',
-        transform: (key: any, value: string) => value.toUpperCase()
+        transform: (key: any, value: string) => value.toUpperCase(),
       };
-      
+
       expect(() => i18n.addPlugin(pluginWithoutFormat)).not.toThrow();
     });
 
@@ -1291,16 +1315,16 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       // Prime cache
       expect(i18n.t('test')).toBe('test');
-      
+
       // Add plugin should clear cache
       const upperCasePlugin = {
         name: 'uppercase',
-        transform: (key: any, value: string) => value.toUpperCase()
+        transform: (key: any, value: string) => value.toUpperCase(),
       };
-      
+
       i18n.addPlugin(upperCasePlugin);
       expect(i18n.t('test')).toBe('TEST'); // Should apply new plugin
     });
@@ -1314,12 +1338,12 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         messages: { en: { test: 'test' } },
         plugins: [
           { name: 'plugin1', transform: (key: any, value: string) => `1:${value}` },
-          { name: 'plugin2', transform: (key: any, value: string) => `2:${value}` }
-        ]
+          { name: 'plugin2', transform: (key: any, value: string) => `2:${value}` },
+        ],
       });
-      
+
       expect(i18n.t('test')).toBe('2:1:test'); // Both plugins applied
-      
+
       i18n.removePlugin('plugin1');
       expect(i18n.t('test')).toBe('2:test'); // Only plugin2 remains
     });
@@ -1330,15 +1354,15 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'Value: {{val:custom}}' } },
       });
-      
+
       const formatterPlugin = {
         name: 'custom',
-        format: (value: any) => `CUSTOM:${value}`
+        format: (value: any) => `CUSTOM:${value}`,
       };
-      
+
       i18n.addPlugin(formatterPlugin);
       expect(i18n.t('test', { val: 'test' })).toBe('Value: CUSTOM:test');
-      
+
       i18n.removePlugin('custom');
       // Formatter should be removed, fallback to string conversion
       expect(i18n.t('test', { val: 'test' })).toBe('Value: test');
@@ -1349,7 +1373,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       expect(() => i18n.removePlugin('nonexistent')).not.toThrow();
     });
 
@@ -1359,13 +1383,13 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
         plugins: [
-          { name: 'uppercase', transform: (key: any, value: string) => value.toUpperCase() }
-        ]
+          { name: 'uppercase', transform: (key: any, value: string) => value.toUpperCase() },
+        ],
       });
-      
+
       // Prime cache with plugin applied
       expect(i18n.t('test')).toBe('TEST');
-      
+
       // Remove plugin should clear cache
       i18n.removePlugin('uppercase');
       expect(i18n.t('test')).toBe('test'); // Plugin no longer applied
@@ -1379,10 +1403,10 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       const listener = vi.fn();
       i18n.subscribe(listener);
-      
+
       i18n.setLocale('fr');
       expect(listener).toHaveBeenCalledWith('fr');
     });
@@ -1393,13 +1417,13 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: { test: 'test' } },
       });
-      
+
       const listener = vi.fn();
       const unsubscribe = i18n.subscribe(listener);
-      
+
       i18n.setLocale('fr');
       expect(listener).toHaveBeenCalledTimes(1);
-      
+
       unsubscribe();
       i18n.setLocale('de');
       expect(listener).toHaveBeenCalledTimes(1); // Should not be called after unsubscribe
@@ -1413,7 +1437,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       expect(() => i18n.formatNumber(123)).not.toThrow();
       expect(typeof i18n.formatNumber(123)).toBe('string');
     });
@@ -1425,11 +1449,11 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         messages: { en: {} },
         formats: {
           number: {
-            currency: { style: 'currency', currency: 'USD' }
-          }
-        }
+            currency: { style: 'currency', currency: 'USD' },
+          },
+        },
       });
-      
+
       const result = i18n.formatNumber(123.45, 'currency');
       expect(result).toContain('$');
       expect(result).toContain('123.45');
@@ -1443,7 +1467,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const date = new Date('2024-01-01');
       expect(() => i18n.formatDate(date)).not.toThrow();
       expect(typeof i18n.formatDate(date)).toBe('string');
@@ -1456,11 +1480,11 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         messages: { en: {} },
         formats: {
           date: {
-            short: { dateStyle: 'short' }
-          }
-        }
+            short: { dateStyle: 'short' },
+          },
+        },
       });
-      
+
       const date = new Date('2024-01-01');
       const result = i18n.formatDate(date, 'short');
       expect(result).toMatch(/\d+/);
@@ -1474,7 +1498,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const pastDate = new Date(Date.now() - 60 * 60 * 1000); // 1 hour ago
       const result = i18n.formatRelativeTime(pastDate);
       expect(result).toContain('hour');
@@ -1486,10 +1510,10 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const baseDate = new Date('2024-01-01T12:00:00Z');
       const futureDate = new Date('2024-01-01T13:00:00Z'); // 1 hour later
-      
+
       const result = i18n.formatRelativeTime(futureDate, baseDate);
       expect(result).toContain('1 hour');
     });
@@ -1500,10 +1524,10 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'fr',
         messages: { fr: {} },
       });
-      
+
       const baseDate = new Date('2024-01-01T12:00:00Z');
       const futureDate = new Date('2024-01-01T13:00:00Z');
-      
+
       const result = i18n.formatRelativeTime(futureDate, baseDate);
       // French formatting (may vary by environment)
       expect(typeof result).toBe('string');
@@ -1515,28 +1539,28 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const baseDate = new Date('2024-01-01T00:00:00Z');
-      
+
       // Test different units
       const oneYearLater = new Date('2025-01-01T00:00:00Z');
       expect(i18n.formatRelativeTime(oneYearLater, baseDate)).toContain('year');
-      
+
       const oneMonthLater = new Date('2024-02-01T00:00:00Z');
       expect(i18n.formatRelativeTime(oneMonthLater, baseDate)).toContain('month');
-      
+
       const oneWeekLater = new Date('2024-01-08T00:00:00Z');
       expect(i18n.formatRelativeTime(oneWeekLater, baseDate)).toContain('week');
-      
+
       const oneDayLater = new Date('2024-01-02T00:00:00Z');
       expect(i18n.formatRelativeTime(oneDayLater, baseDate)).toMatch(/(day|tomorrow)/);
-      
+
       const oneHourLater = new Date('2024-01-01T01:00:00Z');
       expect(i18n.formatRelativeTime(oneHourLater, baseDate)).toContain('hour');
-      
+
       const oneMinuteLater = new Date('2024-01-01T00:01:00Z');
       expect(i18n.formatRelativeTime(oneMinuteLater, baseDate)).toContain('minute');
-      
+
       const oneSecondLater = new Date('2024-01-01T00:00:01Z');
       expect(i18n.formatRelativeTime(oneSecondLater, baseDate)).toContain('second');
     });
@@ -1547,9 +1571,9 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const baseDate = new Date('2024-01-01T12:00:00Z');
-      
+
       // Test Math.abs for negative differences
       const pastDate = new Date('2024-01-01T11:00:00Z'); // 1 hour ago
       const result = i18n.formatRelativeTime(pastDate, baseDate);
@@ -1562,10 +1586,10 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const baseDate = new Date('2024-01-01T12:00:00Z');
       const futureDate = new Date('2024-01-01T12:30:30Z'); // 30.5 minutes later
-      
+
       const result = i18n.formatRelativeTime(futureDate, baseDate);
       expect(result).toContain('31'); // Should round 30.5 to 31
     });
@@ -1576,10 +1600,10 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       const baseDate = new Date('2024-01-01T12:00:00Z');
       const almostSameDate = new Date('2024-01-01T12:00:00.500Z'); // 0.5 seconds later
-      
+
       const result = i18n.formatRelativeTime(almostSameDate, baseDate);
       expect(result).toContain('now'); // or contains "second" depending on locale
     });
@@ -1592,9 +1616,9 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       expect(i18n.locale).toBe('en');
-      
+
       i18n.setLocale('fr');
       expect(i18n.locale).toBe('fr');
     });
@@ -1606,7 +1630,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         fallbackLocale: 'fr',
         messages: { en: {}, fr: {} },
       });
-      
+
       expect(i18n.fallbackLocale).toBe('fr');
     });
 
@@ -1615,7 +1639,7 @@ describe('Line-by-Line Test Coverage - Core Package', () => {
         locale: 'en',
         messages: { en: {} },
       });
-      
+
       expect(i18n.fallbackLocale).toBeUndefined();
     });
   });

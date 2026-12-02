@@ -48,7 +48,7 @@ export class Commander {
       description: '',
       options: [],
     };
-    
+
     this.commands.set(name, command);
     return new CommandBuilder(command);
   }
@@ -68,20 +68,20 @@ export class Commander {
       this.showHelp();
       return;
     }
-    
+
     if (args.includes('--version') || args.includes('-V')) {
       console.log(this.programVersion);
       return;
     }
-    
+
     if (!command) {
       console.error(colors.red(`Unknown command: ${commandName}`));
       this.showHelp();
       process.exit(1);
     }
-    
+
     const options = this.parseOptions(args.slice(1), [...this.globalOptions, ...command.options]);
-    
+
     if (command.action) {
       try {
         await command.action(options);
@@ -95,33 +95,33 @@ export class Commander {
   private parseOptions(args: string[], optionDefinitions: CommandOption[]): any {
     const options: any = {};
     const optionMap = new Map<string, CommandOption>();
-    
+
     // Build option map
     for (const option of optionDefinitions) {
       const [shortFlag, longFlag] = this.parseFlags(option.flags);
       if (shortFlag) optionMap.set(shortFlag, option);
       if (longFlag) optionMap.set(longFlag, option);
-      
+
       // Set default values
       if (option.defaultValue !== undefined) {
         const key = this.getOptionKey(option.flags);
         options[key] = option.defaultValue;
       }
     }
-    
+
     // Parse arguments
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
-      
+
       if (arg.startsWith('-')) {
         const option = optionMap.get(arg);
         if (!option) {
           console.error(colors.red(`Unknown option: ${arg}`));
           process.exit(1);
         }
-        
+
         const key = this.getOptionKey(option.flags);
-        
+
         // Check if it's a boolean flag or has a value
         if (this.isBooleanOption(option)) {
           options[key] = true;
@@ -135,7 +135,7 @@ export class Commander {
         }
       }
     }
-    
+
     // Check required options
     for (const option of optionDefinitions) {
       if (option.required) {
@@ -146,7 +146,7 @@ export class Commander {
         }
       }
     }
-    
+
     return options;
   }
 
@@ -173,9 +173,12 @@ export class Commander {
     const [, longFlag] = this.parseFlags(flags);
     if (longFlag) {
       // Remove -- prefix and <value> or [value] suffix, then convert dashes to underscores
-      return longFlag.replace(/^--/, '').replace(/\s*[<[].*$/, '').replace(/-/g, '_');
+      return longFlag
+        .replace(/^--/, '')
+        .replace(/\s*[<[].*$/, '')
+        .replace(/-/g, '_');
     }
-    
+
     const [shortFlag] = this.parseFlags(flags);
     return shortFlag!.replace(/^-/, '').replace(/\s*[<[].*$/, '');
   }
@@ -195,7 +198,10 @@ export class Commander {
     console.log();
     console.log(colors.bold('Options:'));
     for (const option of command.options) {
-      const defaultText = option.defaultValue !== undefined ? ` (default: ${JSON.stringify(option.defaultValue)})` : '';
+      const defaultText =
+        option.defaultValue !== undefined
+          ? ` (default: ${JSON.stringify(option.defaultValue)})`
+          : '';
       console.log(`  ${option.flags.padEnd(30)} ${option.description}${defaultText}`);
     }
     console.log(`  ${'-h, --help'.padEnd(30)} Show help`);
@@ -207,11 +213,11 @@ export class Commander {
       console.log(this.programDescription);
     }
     console.log();
-    
+
     console.log(colors.bold('Usage:'));
     console.log(`  ${this.programName} [command] [options]`);
     console.log();
-    
+
     if (this.commands.size > 0) {
       console.log(colors.bold('Commands:'));
       for (const [name, command] of this.commands) {
@@ -219,7 +225,7 @@ export class Commander {
       }
       console.log();
     }
-    
+
     if (this.globalOptions.length > 0) {
       console.log(colors.bold('Options:'));
       for (const option of this.globalOptions) {
@@ -227,7 +233,7 @@ export class Commander {
       }
       console.log();
     }
-    
+
     console.log(colors.bold('Global Options:'));
     console.log('  -h, --help         Show help');
     console.log('  -V, --version      Show version');

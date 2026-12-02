@@ -24,17 +24,15 @@ export function I18nProvider<TMessages extends object = Messages>({
 
   const value = useMemo(() => ({ i18n }) as unknown as I18nContextValue<object>, [i18n]);
 
-  return (
-    <I18nContext.Provider value={value}>
-      {children}
-    </I18nContext.Provider>
-  );
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useI18nContext<TMessages extends object = Messages>(): I18nContextValue<TMessages> {
   const context = useContext(I18nContext);
   if (!context || !context.i18n) {
-    throw new Error('[i18n] useI18nContext must be used within an I18nProvider with a valid i18n instance');
+    throw new Error(
+      '[i18n] useI18nContext must be used within an I18nProvider with a valid i18n instance'
+    );
   }
   return context as unknown as I18nContextValue<TMessages>;
 }
@@ -55,7 +53,9 @@ export function useI18nSnapshot<TMessages extends object = Messages>(): {
     (callback: () => void) => {
       if (typeof i18n.subscribe !== 'function') {
         if (isDevelopment()) {
-          console.error('[i18n] i18n instance missing subscribe method - reactivity will not work properly');
+          console.error(
+            '[i18n] i18n instance missing subscribe method - reactivity will not work properly'
+          );
         }
         return () => {};
       }

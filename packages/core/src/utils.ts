@@ -14,7 +14,7 @@ export function interpolate(
   if (typeof template !== 'string') {
     return String(template);
   }
-  
+
   try {
     return template.replace(/\{\{([^}]+)\}\}/g, (match, key) => {
       const replacement = replacePlaceholder(key);
@@ -30,28 +30,37 @@ export function interpolate(
 
   function replacePlaceholder(key: string): string | undefined {
     try {
-      const [paramKey, format] = key.trim().split(':').map((s: string) => s.trim());
-      
+      const [paramKey, format] = key
+        .trim()
+        .split(':')
+        .map((s: string) => s.trim());
+
       if (!Object.prototype.hasOwnProperty.call(params, paramKey)) {
         if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
           console.warn(`[i18n] Missing translation parameter: ${paramKey}`);
         }
         return undefined; // Keep the original placeholder for missing parameters
       }
-      
+
       const value = params[paramKey];
-      
+
       if (format && formatters?.has(format)) {
         try {
           const formatter = formatters.get(format);
           if (!formatter) {
             return String(value);
           }
-          const formatted = formatter(value, key.includes(':') ? key.split(':').slice(1).join(':') : undefined, locale);
+          const formatted = formatter(
+            value,
+            key.includes(':') ? key.split(':').slice(1).join(':') : undefined,
+            locale
+          );
           // Validate formatter returns a string
           if (typeof formatted !== 'string') {
             if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-              console.error(`[i18n] Formatter '${format}' must return a string, got ${typeof formatted}`);
+              console.error(
+                `[i18n] Formatter '${format}' must return a string, got ${typeof formatted}`
+              );
             }
             return String(value);
           }
@@ -63,20 +72,20 @@ export function interpolate(
           return String(value);
         }
       }
-      
+
       if (value === null || value === undefined) {
         return '';
       }
-      
+
       if (value instanceof Date) {
         // Use the provided locale parameter for locale-aware formatting
         return value.toLocaleDateString(locale || 'en-US', {
           year: 'numeric',
           month: '2-digit',
-          day: '2-digit'
+          day: '2-digit',
         });
       }
-      
+
       return String(value);
     } catch (error) {
       if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
@@ -87,10 +96,7 @@ export function interpolate(
   }
 }
 
-export function deepMerge<T extends object>(
-  target: T,
-  source: Partial<T>
-): T {
+export function deepMerge<T extends object>(target: T, source: Partial<T>): T {
   if (!target || typeof target !== 'object') {
     throw new Error('[i18n] Invalid target for deepMerge');
   }
@@ -105,11 +111,7 @@ export function deepMerge<T extends object>(
     for (const key in source) {
       // SECURITY: Protect against prototype pollution
       // Block dangerous keys that could modify Object.prototype
-      if (
-        key === '__proto__' ||
-        key === 'constructor' ||
-        key === 'prototype'
-      ) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
         if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
           console.warn(`[i18n] Blocked attempt to set dangerous property: ${key}`);
         }
@@ -149,26 +151,27 @@ export function deepMerge<T extends object>(
   }
 }
 
-export function getNestedValue<T>(
-  obj: Record<string, unknown>,
-  path: string
-): T | undefined {
+export function getNestedValue<T>(obj: Record<string, unknown>, path: string): T | undefined {
   if (!obj || typeof obj !== 'object' || !path || typeof path !== 'string') {
     return undefined;
   }
-  
+
   try {
     const keys = path.split('.');
     let current: unknown = obj;
-    
+
     for (const key of keys) {
-      if (current && typeof current === 'object' && Object.prototype.hasOwnProperty.call(current, key)) {
+      if (
+        current &&
+        typeof current === 'object' &&
+        Object.prototype.hasOwnProperty.call(current, key)
+      ) {
         current = (current as Record<string, unknown>)[key];
       } else {
         return undefined;
       }
     }
-    
+
     return current as T;
   } catch (error) {
     if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
@@ -257,7 +260,9 @@ function pluralRulesFor(locale: string): Intl.PluralRules {
       const tag = locale.replace(/_/g, '-');
       // Unsupported locales use English rules instead of the runtime's default locale,
       // so results do not depend on the machine the code runs on.
-      rules = new Intl.PluralRules(Intl.PluralRules.supportedLocalesOf(tag).length > 0 ? tag : 'en');
+      rules = new Intl.PluralRules(
+        Intl.PluralRules.supportedLocalesOf(tag).length > 0 ? tag : 'en'
+      );
     } catch {
       rules = new Intl.PluralRules('en');
     }

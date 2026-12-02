@@ -16,7 +16,8 @@ vi.mock('../utils/prompts.js', () => ({
   createPrompts: () => ({
     select: async () => answers.select,
     confirm: async () => answers.confirm,
-    text: async (options: { initial?: string }) => answers.text.shift() ?? String(options.initial ?? ''),
+    text: async (options: { initial?: string }) =>
+      answers.text.shift() ?? String(options.initial ?? ''),
     list: async () => answers.list,
     close: () => {},
   }),
@@ -37,8 +38,14 @@ beforeEach(async () => {
   cwd = process.cwd();
   dir = await fs.mkdtemp(path.join(tmpdir(), 'oxog-i18n-cmd-'));
   await fs.mkdir(path.join(dir, 'src/locales'), { recursive: true });
-  await fs.writeFile(path.join(dir, 'src/locales/en.json'), JSON.stringify({ app: { title: 'My App', empty: '' }, bye: 'Bye' }));
-  await fs.writeFile(path.join(dir, 'src/locales/pt-BR.json'), JSON.stringify({ app: { title: 'Meu App' }, extra: 'x' }));
+  await fs.writeFile(
+    path.join(dir, 'src/locales/en.json'),
+    JSON.stringify({ app: { title: 'My App', empty: '' }, bye: 'Bye' })
+  );
+  await fs.writeFile(
+    path.join(dir, 'src/locales/pt-BR.json'),
+    JSON.stringify({ app: { title: 'Meu App' }, extra: 'x' })
+  );
   process.chdir(dir);
   logs = [];
   vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
@@ -81,7 +88,9 @@ describe('compile', () => {
 
   it('fails with a parse error on invalid JSON', async () => {
     await fs.writeFile(path.join(dir, 'src/locales/en.json'), '{ nope');
-    await expect(compile({ input: './src/locales', output: './dist', format: 'json' })).rejects.toThrow('process.exit(1)');
+    await expect(
+      compile({ input: './src/locales', output: './dist', format: 'json' })
+    ).rejects.toThrow('process.exit(1)');
   });
 });
 
@@ -98,7 +107,9 @@ describe('validate', () => {
   });
 
   it('fails when the source locale is missing', async () => {
-    await expect(validate({ pattern: './src/locales/*.json', source: 'de' })).rejects.toThrow('process.exit(1)');
+    await expect(validate({ pattern: './src/locales/*.json', source: 'de' })).rejects.toThrow(
+      'process.exit(1)'
+    );
   });
 });
 
@@ -108,7 +119,9 @@ describe('stats', () => {
     expect(logs.join('\n')).toContain('pt-BR');
     logs.length = 0;
     await stats({ path: './src/locales', format: 'json' });
-    const json = JSON.parse(logs.find(line => line.trim().startsWith('[') || line.trim().startsWith('{')) ?? 'null');
+    const json = JSON.parse(
+      logs.find(line => line.trim().startsWith('[') || line.trim().startsWith('{')) ?? 'null'
+    );
     expect(json).toBeTruthy();
   });
 

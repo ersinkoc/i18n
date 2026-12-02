@@ -1,4 +1,9 @@
-import type { ExtractTranslationKeys, ExtractTranslationParams, Messages, TranslationParams } from '@oxog/i18n';
+import type {
+  ExtractTranslationKeys,
+  ExtractTranslationParams,
+  Messages,
+  TranslationParams,
+} from '@oxog/i18n';
 import React from 'react';
 import type { JSX } from 'react';
 import { isDevelopment } from './env';
@@ -9,7 +14,7 @@ type ForwardedAttributes = Omit<React.HTMLAttributes<HTMLElement>, 'id' | 'child
 
 export interface TProps<
   TMessages extends object = Messages,
-  TKey extends ExtractTranslationKeys<TMessages> = ExtractTranslationKeys<TMessages>
+  TKey extends ExtractTranslationKeys<TMessages> = ExtractTranslationKeys<TMessages>,
 > extends ForwardedAttributes {
   id: TKey;
   values?: ExtractTranslationParams<TMessages, TKey>;
@@ -19,22 +24,22 @@ export interface TProps<
 
 export function T<
   TMessages extends object = Messages,
-  TKey extends ExtractTranslationKeys<TMessages> = ExtractTranslationKeys<TMessages>
+  TKey extends ExtractTranslationKeys<TMessages> = ExtractTranslationKeys<TMessages>,
 >({ id, values, as: tag = 'span', className, ...props }: TProps<TMessages, TKey>) {
   const Component = tag as React.ElementType;
   const { t } = useTranslation<TMessages>();
-  
+
   if (!id) {
     if (isDevelopment()) {
       console.error('[i18n] T component requires an id prop');
     }
     return null;
   }
-  
+
   try {
     const translate = t as unknown as (key: string, params?: TranslationParams) => string;
     const translatedText = values ? translate(id, values as TranslationParams) : translate(id);
-    
+
     return (
       <Component {...props} className={className}>
         {translatedText}
@@ -54,7 +59,7 @@ export function T<
 
 export interface TransProps<
   TMessages extends object = Messages,
-  TKey extends ExtractTranslationKeys<TMessages> = ExtractTranslationKeys<TMessages>
+  TKey extends ExtractTranslationKeys<TMessages> = ExtractTranslationKeys<TMessages>,
 > extends ForwardedAttributes {
   id: TKey;
   values?: ExtractTranslationParams<TMessages, TKey>;
@@ -65,17 +70,26 @@ export interface TransProps<
 
 export function Trans<
   TMessages extends object = Messages,
-  TKey extends ExtractTranslationKeys<TMessages> = ExtractTranslationKeys<TMessages>
->({ id, values, components = {}, as: tag = 'span', className, ...props }: TransProps<TMessages, TKey>) {
+  TKey extends ExtractTranslationKeys<TMessages> = ExtractTranslationKeys<TMessages>,
+>({
+  id,
+  values,
+  components = {},
+  as: tag = 'span',
+  className,
+  ...props
+}: TransProps<TMessages, TKey>) {
   const Component = tag as React.ElementType;
   const { t } = useTranslation<TMessages>();
-  
+
   // Interpolated values must stay plain text: a value such as "<0>admin</0>" must not be
   // turned into one of the developer-supplied components. Hide "<" in string values
   // behind a private-use character while parsing and restore it in text nodes.
   const protectedValues = values ? protectValues(values as Record<string, unknown>) : undefined;
   const translate = t as unknown as (key: string, params?: TranslationParams) => string;
-  const translation = protectedValues ? translate(id, protectedValues as TranslationParams) : translate(id);
+  const translation = protectedValues
+    ? translate(id, protectedValues as TranslationParams)
+    : translate(id);
 
   // Parse the translation and replace component placeholders
   function parseTranslation(text: string, depth: number = 0): React.ReactNode[] {
@@ -133,9 +147,9 @@ export function Trans<
 
     return result;
   }
-  
+
   const elements = parseTranslation(translation);
-  
+
   return (
     <Component {...props} className={className}>
       {elements}
@@ -165,10 +179,16 @@ export interface NumberFormatProps extends ForwardedAttributes {
   className?: string;
 }
 
-export function NumberFormat({ value, format, as: tag = 'span', className, ...props }: NumberFormatProps) {
+export function NumberFormat({
+  value,
+  format,
+  as: tag = 'span',
+  className,
+  ...props
+}: NumberFormatProps) {
   const Component = tag as React.ElementType;
   const { formatNumber } = useTranslation();
-  
+
   if (typeof value !== 'number' || isNaN(value)) {
     if (isDevelopment()) {
       console.error('[i18n] NumberFormat component requires a valid number');
@@ -221,7 +241,13 @@ function toDate(value: Date | string | number): Date | null {
   return null;
 }
 
-export function DateFormat({ value, format, as: tag = 'span', className, ...props }: DateFormatProps) {
+export function DateFormat({
+  value,
+  format,
+  as: tag = 'span',
+  className,
+  ...props
+}: DateFormatProps) {
   const Component = tag as React.ElementType;
   const { formatDate } = useTranslation();
 
@@ -264,7 +290,13 @@ export interface RelativeTimeProps extends ForwardedAttributes {
   className?: string;
 }
 
-export function RelativeTime({ value, baseDate, as: tag = 'span', className, ...props }: RelativeTimeProps) {
+export function RelativeTime({
+  value,
+  baseDate,
+  as: tag = 'span',
+  className,
+  ...props
+}: RelativeTimeProps) {
   const Component = tag as React.ElementType;
   const { formatRelativeTime } = useTranslation();
 
@@ -273,7 +305,9 @@ export function RelativeTime({ value, baseDate, as: tag = 'span', className, ...
 
   if (!dateValue) {
     if (isDevelopment()) {
-      console.error('[i18n] RelativeTime component requires a valid Date, timestamp, or date string for value');
+      console.error(
+        '[i18n] RelativeTime component requires a valid Date, timestamp, or date string for value'
+      );
     }
     return (
       <Component {...props} className={className}>
@@ -288,7 +322,9 @@ export function RelativeTime({ value, baseDate, as: tag = 'span', className, ...
     baseDateValue = toDate(baseDate) ?? undefined;
     if (!baseDateValue) {
       if (isDevelopment()) {
-        console.error('[i18n] RelativeTime component requires a valid Date, timestamp, or date string for baseDate');
+        console.error(
+          '[i18n] RelativeTime component requires a valid Date, timestamp, or date string for baseDate'
+        );
       }
       return (
         <Component {...props} className={className}>

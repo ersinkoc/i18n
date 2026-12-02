@@ -10,13 +10,7 @@ import type {
   TranslationParams,
   TranslationValue,
 } from './types';
-import {
-  createCache,
-  deepMerge,
-  getNestedValue,
-  getPluralForm,
-  interpolate,
-} from './utils';
+import { createCache, deepMerge, getNestedValue, getPluralForm, interpolate } from './utils';
 
 export function createI18n<TMessages extends object = Messages>(
   config: I18nConfig<TMessages>
@@ -31,7 +25,11 @@ export function createI18n<TMessages extends object = Messages>(
   if (!config.messages) {
     throw new Error('[i18n] Messages are required');
   }
-  if (typeof config.messages !== 'object' || Array.isArray(config.messages) || config.messages === null) {
+  if (
+    typeof config.messages !== 'object' ||
+    Array.isArray(config.messages) ||
+    config.messages === null
+  ) {
     throw new Error('[i18n] Messages must be an object');
   }
   // Warn if messages is empty but allow it for graceful degradation
@@ -42,25 +40,33 @@ export function createI18n<TMessages extends object = Messages>(
     }
   }
   const hasCatalog = (locale: LocaleCode): boolean =>
-    localeChain(locale).some(candidate => Object.prototype.hasOwnProperty.call(config.messages, candidate));
+    localeChain(locale).some(candidate =>
+      Object.prototype.hasOwnProperty.call(config.messages, candidate)
+    );
   // Validate that the current locale (or a base language: en-US → en) exists in messages,
   // unless a fallback is provided or messages is empty
   if (hasMessages && !hasCatalog(config.locale) && !config.fallbackLocale) {
     const availableLocales = Object.keys(config.messages).join(', ');
-    throw new Error(`[i18n] Locale '${config.locale}' not found in messages and no fallback locale provided. Available locales: ${availableLocales}`);
+    throw new Error(
+      `[i18n] Locale '${config.locale}' not found in messages and no fallback locale provided. Available locales: ${availableLocales}`
+    );
   }
   // Warn if current locale doesn't exist but fallback does
   if (!hasCatalog(config.locale) && config.fallbackLocale) {
     if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
       const availableLocales = Object.keys(config.messages).join(', ');
-      console.warn(`[i18n] Locale '${config.locale}' not found in messages, will use fallback locale '${config.fallbackLocale}'. Available locales: ${availableLocales}`);
+      console.warn(
+        `[i18n] Locale '${config.locale}' not found in messages, will use fallback locale '${config.fallbackLocale}'. Available locales: ${availableLocales}`
+      );
     }
   }
   // Validate fallback locale if provided
   if (config.fallbackLocale && !hasCatalog(config.fallbackLocale)) {
     const availableLocales = Object.keys(config.messages).join(', ');
     if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-      console.warn(`[i18n] Fallback locale '${config.fallbackLocale}' not found in messages. Available locales: ${availableLocales}`);
+      console.warn(
+        `[i18n] Fallback locale '${config.fallbackLocale}' not found in messages. Available locales: ${availableLocales}`
+      );
     }
   }
 
@@ -101,14 +107,22 @@ export function createI18n<TMessages extends object = Messages>(
     }
   };
 
-  const formatters = new Map<string, (value: TranslationValue, format?: string, locale?: string) => string>();
+  const formatters = new Map<
+    string,
+    (value: TranslationValue, format?: string, locale?: string) => string
+  >();
 
   // Options of a named format. `formatNumber(v, 'percent')` passes the name; placeholders pass
   // the formatter too (`{{v:number}}` → 'number' → `default`, `{{v:number:percent}}` →
   // 'number:percent' → `percent`). A format literally named like that still wins.
-  function namedFormat<T extends object>(table: Record<string, T> | undefined, format: string | undefined, type: string): T | undefined {
+  function namedFormat<T extends object>(
+    table: Record<string, T> | undefined,
+    format: string | undefined,
+    type: string
+  ): T | undefined {
     if (!table) return undefined;
-    const own = (name: string) => (Object.prototype.hasOwnProperty.call(table, name) ? table[name] : undefined);
+    const own = (name: string) =>
+      Object.prototype.hasOwnProperty.call(table, name) ? table[name] : undefined;
     if (format && own(format)) return own(format);
     const parts = (format || '').split(':').map(part => part.trim());
     if (parts[0] === type) parts.shift();
@@ -127,7 +141,7 @@ export function createI18n<TMessages extends object = Messages>(
     const options = namedFormat(config.formats?.date, format, 'date') || {};
     return new Intl.DateTimeFormat(locale || currentLocale, options).format(value);
   });
-  
+
   formatters.set('currency', (value, format, locale) => {
     if (typeof value !== 'number') return String(value);
     const parts = (format || 'currency:USD').split(':');
@@ -142,16 +156,16 @@ export function createI18n<TMessages extends object = Messages>(
       return `${currency} ${value}`;
     }
   });
-  
+
   // Register plugin formatters
   plugins.forEach(plugin => {
     if (plugin.format) {
-      formatters.set(plugin.name, (value, format, locale) => 
+      formatters.set(plugin.name, (value, format, locale) =>
         plugin.format!(value, format ?? '', locale ?? currentLocale)
       );
     }
   });
-  
+
   function getMessage(key: string, locale: LocaleCode): string | undefined {
     if (!Object.prototype.hasOwnProperty.call(messages, locale)) return undefined;
     const localeMessages = messages[locale] as Record<string, unknown> | undefined;
@@ -175,7 +189,8 @@ export function createI18n<TMessages extends object = Messages>(
     // BCP 47 lookup: the locale, its base languages (zh-Hant-TW → zh-Hant → zh), then the
     // fallback locale and its base languages.
     const locales = lookupChain(locale);
-    const count = params && Object.prototype.hasOwnProperty.call(params, 'count') ? params.count : undefined;
+    const count =
+      params && Object.prototype.hasOwnProperty.call(params, 'count') ? params.count : undefined;
 
     for (const candidate of locales) {
       if (typeof count === 'number') {
@@ -197,7 +212,9 @@ export function createI18n<TMessages extends object = Messages>(
   }
 
   function lookupChain(locale: LocaleCode): LocaleCode[] {
-    return [...new Set([...localeChain(locale), ...(fallbackLocale ? localeChain(fallbackLocale) : [])])];
+    return [
+      ...new Set([...localeChain(locale), ...(fallbackLocale ? localeChain(fallbackLocale) : [])]),
+    ];
   }
 
   function translate(
@@ -214,7 +231,11 @@ export function createI18n<TMessages extends object = Messages>(
 
       const resolved = resolveMessage(key, params, locale);
       if (!resolved) {
-        if (config.warnOnMissingTranslations && typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+        if (
+          config.warnOnMissingTranslations &&
+          typeof process !== 'undefined' &&
+          process.env?.NODE_ENV !== 'production'
+        ) {
           console.warn(`[i18n] Missing translation: ${key} for locale: ${locale}`);
         }
         return key;
@@ -242,7 +263,7 @@ export function createI18n<TMessages extends object = Messages>(
           }
         }
       }
-      
+
       // Always interpolate to handle empty parameters. Plugins that emit HTML escape the
       // inserted values (otherwise a parameter could inject markup into that HTML).
       const escapers = plugins.filter(plugin => typeof plugin.escapeValue === 'function');
@@ -255,7 +276,7 @@ export function createI18n<TMessages extends object = Messages>(
           ? value => escapers.reduce((escaped, plugin) => plugin.escapeValue!(escaped), value)
           : undefined
       );
-      
+
       if (cacheKey !== undefined) translationCache.set(cacheKey, result);
       return result;
     } catch (error) {
@@ -263,17 +284,21 @@ export function createI18n<TMessages extends object = Messages>(
       return key;
     }
   }
-  
+
   const t = ((key: string, params?: TranslationParams) =>
     translate(String(key), params)) as TranslationFunction<TMessages>;
-  
+
   function setLocale(locale: LocaleCode): void {
     if (!locale || typeof locale !== 'string') {
       throw new Error('[i18n] Invalid locale provided');
     }
 
     // Warn if neither the locale nor its base language exists in messages
-    if (!localeChain(locale).some(candidate => Object.prototype.hasOwnProperty.call(messages, candidate))) {
+    if (
+      !localeChain(locale).some(candidate =>
+        Object.prototype.hasOwnProperty.call(messages, candidate)
+      )
+    ) {
       if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
         console.warn(
           `[i18n] Locale '${locale}' not found in messages. Available locales: ${Object.keys(messages).join(', ')}`
@@ -287,21 +312,21 @@ export function createI18n<TMessages extends object = Messages>(
       notify();
     }
   }
-  
+
   function addMessages(locale: LocaleCode, newMessages: DeepPartial<TMessages>): void {
     if (!locale || typeof locale !== 'string') {
       throw new Error('[i18n] Invalid locale provided');
     }
-    
+
     if (!newMessages || typeof newMessages !== 'object') {
       throw new Error('[i18n] Invalid messages provided');
     }
-    
+
     try {
       if (!messages[locale]) {
         messages[locale] = {} as TMessages;
       }
-      
+
       // Apply beforeLoad plugins
       let processedMessages = newMessages;
       for (const plugin of plugins) {
@@ -323,12 +348,12 @@ export function createI18n<TMessages extends object = Messages>(
           }
         }
       }
-      
+
       messages[locale] = deepMerge(
         messages[locale] as Record<string, unknown>,
         processedMessages as Record<string, unknown>
       ) as TMessages;
-      
+
       // Apply afterLoad plugins
       for (const plugin of plugins) {
         if (plugin.afterLoad) {
@@ -339,7 +364,7 @@ export function createI18n<TMessages extends object = Messages>(
           }
         }
       }
-      
+
       translationCache.clear();
       // Lazily loaded catalogs must re-render subscribers (e.g. React) that show the
       // active locale; other locales do not change any visible text.
@@ -351,7 +376,7 @@ export function createI18n<TMessages extends object = Messages>(
       throw error;
     }
   }
-  
+
   function hasTranslation(
     key: TranslationKey<TMessages>,
     locale?: LocaleCode,
@@ -363,13 +388,15 @@ export function createI18n<TMessages extends object = Messages>(
     const locales = options?.exact ? [checkLocale] : lookupChain(checkLocale);
     return locales.some(candidate => getMessage(String(key), candidate) !== undefined);
   }
-  
+
   function addPlugin(plugin: I18nPlugin<TMessages>): void {
     // Check for duplicate plugin names
     const existingIndex = plugins.findIndex(p => p.name === plugin.name);
     if (existingIndex !== -1) {
       if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
-        console.warn(`[i18n] Plugin '${plugin.name}' already registered. Replacing existing plugin.`);
+        console.warn(
+          `[i18n] Plugin '${plugin.name}' already registered. Replacing existing plugin.`
+        );
       }
       // Remove existing plugin first
       plugins.splice(existingIndex, 1);
@@ -385,7 +412,7 @@ export function createI18n<TMessages extends object = Messages>(
     // Plugins change the visible text; UI bindings re-render on notifications.
     notify();
   }
-  
+
   function removePlugin(pluginName: string): void {
     const index = plugins.findIndex(p => p.name === pluginName);
     if (index !== -1) {
@@ -395,16 +422,18 @@ export function createI18n<TMessages extends object = Messages>(
       notify();
     }
   }
-  
+
   function subscribe(listener: (locale: LocaleCode) => void): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
   }
-  
+
   function formatNumber(value: number, format?: string): string {
     const formatter = formatters.get('number');
     if (!formatter) {
-      throw new Error('[i18n] Number formatter not available. Please add a plugin that provides number formatting.');
+      throw new Error(
+        '[i18n] Number formatter not available. Please add a plugin that provides number formatting.'
+      );
     }
     return formatter(value, format, currentLocale);
   }
@@ -412,11 +441,13 @@ export function createI18n<TMessages extends object = Messages>(
   function formatDate(value: Date, format?: string): string {
     const formatter = formatters.get('date');
     if (!formatter) {
-      throw new Error('[i18n] Date formatter not available. Please add a plugin that provides date formatting.');
+      throw new Error(
+        '[i18n] Date formatter not available. Please add a plugin that provides date formatting.'
+      );
     }
     return formatter(value, format, currentLocale);
   }
-  
+
   function formatRelativeTime(value: Date, baseDate: Date = new Date()): string {
     // Validate that value is a valid Date
     if (!(value instanceof Date) || isNaN(value.getTime())) {
@@ -429,7 +460,7 @@ export function createI18n<TMessages extends object = Messages>(
 
     const diffInSeconds = Math.floor((value.getTime() - baseDate.getTime()) / 1000);
     const rtf = new Intl.RelativeTimeFormat(currentLocale, { numeric: 'auto' });
-    
+
     const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
       ['year', 60 * 60 * 24 * 365],
       ['month', 60 * 60 * 24 * 30],
@@ -439,16 +470,16 @@ export function createI18n<TMessages extends object = Messages>(
       ['minute', 60],
       ['second', 1],
     ];
-    
+
     for (const [unit, secondsInUnit] of units) {
       if (Math.abs(diffInSeconds) >= secondsInUnit) {
         return rtf.format(Math.round(diffInSeconds / secondsInUnit), unit);
       }
     }
-    
+
     return rtf.format(0, 'second');
   }
-  
+
   return {
     get locale() {
       return currentLocale;
@@ -506,7 +537,8 @@ function paramsCacheKey(params: TranslationParams): string | undefined {
     let encoded: string;
     if (typeof value === 'string') encoded = JSON.stringify(value);
     else if (typeof value === 'number') encoded = Object.is(value, -0) ? 'n-0' : `n${value}`;
-    else if (typeof value === 'boolean' || value === null || value === undefined) encoded = String(value);
+    else if (typeof value === 'boolean' || value === null || value === undefined)
+      encoded = String(value);
     else if (value instanceof Date) encoded = `d${value.getTime()}`;
     else return undefined;
     parts.push(`${JSON.stringify(name)}=${encoded}`);

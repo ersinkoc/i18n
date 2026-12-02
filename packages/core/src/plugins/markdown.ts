@@ -12,7 +12,7 @@ function escapeHtml(text: string): string {
     "'": '&#x27;',
     '/': '&#x2F;',
   };
-  return text.replace(/[&<>"'/]/g, (char) => htmlEscapeMap[char]);
+  return text.replace(/[&<>"'/]/g, char => htmlEscapeMap[char]);
 }
 
 /**
@@ -82,7 +82,9 @@ export function createMarkdownPlugin(): I18nPlugin {
         const placeholder = `__MARKDOWN_PLACEHOLDER_${placeholderIndex}__`;
         // Parameters are inserted before the scheme check (a `{{url}}` parameter could be a
         // javascript: URL); braces are encoded so interpolation cannot change the URL later.
-        const url = sanitizeHref(resolveHrefParams(href, params || {})).replace(/[{}]/g, brace => (brace === '{' ? '&#123;' : '&#125;'));
+        const url = sanitizeHref(resolveHrefParams(href, params || {})).replace(/[{}]/g, brace =>
+          brace === '{' ? '&#123;' : '&#125;'
+        );
         placeholders[placeholderIndex] = `<a href="${url}">${escapeHtml(text)}</a>`;
         placeholderIndex++;
         return placeholder;

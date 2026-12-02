@@ -17,14 +17,14 @@ export class Prompts {
   });
 
   async text(options: PromptOptions): Promise<string> {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       const prompt = `${colors.cyan('?')} ${options.message}${
         options.initial ? colors.gray(` (${options.initial})`) : ''
       }: `;
-      
-      this.readline.question(prompt, (answer) => {
+
+      this.readline.question(prompt, answer => {
         const value = answer.trim() || String(options.initial || '');
-        
+
         if (options.validate) {
           const validation = options.validate(value);
           if (validation !== true) {
@@ -33,7 +33,7 @@ export class Prompts {
             return;
           }
         }
-        
+
         resolve(options.format ? options.format(value) : value);
       });
     });
@@ -42,13 +42,13 @@ export class Prompts {
   async confirm(options: PromptOptions): Promise<boolean> {
     const initial = options.initial as boolean;
     const defaultText = initial ? 'Y/n' : 'y/N';
-    
-    return new Promise((resolve) => {
+
+    return new Promise(resolve => {
       const prompt = `${colors.cyan('?')} ${options.message} ${colors.gray(`(${defaultText})`)}: `;
-      
-      this.readline.question(prompt, (answer) => {
+
+      this.readline.question(prompt, answer => {
         const trimmed = answer.trim().toLowerCase();
-        
+
         if (trimmed === '') {
           resolve(initial);
         } else if (trimmed === 'y' || trimmed === 'yes') {
@@ -73,18 +73,23 @@ export class Prompts {
       // Fallback to numbered selection for non-interactive environments
       console.log(`${colors.cyan('?')} ${options.message}`);
       choices.forEach((choice, index) => {
-        console.log(`  ${index + 1}. ${choice.title}${choice.description ? colors.gray(` - ${choice.description}`) : ''}`);
+        console.log(
+          `  ${index + 1}. ${choice.title}${choice.description ? colors.gray(` - ${choice.description}`) : ''}`
+        );
       });
 
-      return new Promise((resolve) => {
-        this.readline.question(`${colors.gray(`Enter number (1-${choices.length}, default: ${initial + 1})`)}: `, (answer) => {
-          const num = parseInt(answer.trim(), 10);
-          if (answer.trim() === '' || isNaN(num) || num < 1 || num > choices.length) {
-            resolve(choices[initial].value);
-          } else {
-            resolve(choices[num - 1].value);
+      return new Promise(resolve => {
+        this.readline.question(
+          `${colors.gray(`Enter number (1-${choices.length}, default: ${initial + 1})`)}: `,
+          answer => {
+            const num = parseInt(answer.trim(), 10);
+            if (answer.trim() === '' || isNaN(num) || num < 1 || num > choices.length) {
+              resolve(choices[initial].value);
+            } else {
+              resolve(choices[num - 1].value);
+            }
           }
-        });
+        );
       });
     }
 
@@ -96,7 +101,7 @@ export class Prompts {
       console.log(`${marker} ${title}${desc}`);
     });
 
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       let selectedIndex = initial;
 
       const onKeypress = (_str: string, key: any) => {
@@ -126,14 +131,17 @@ export class Prompts {
       ...options,
       message: `${options.message} (comma-separated)`,
     });
-    
-    return result.split(',').map(item => item.trim()).filter(Boolean);
+
+    return result
+      .split(',')
+      .map(item => item.trim())
+      .filter(Boolean);
   }
 
   private redrawChoices(message: string, choices: any[], selectedIndex: number): void {
     // Move cursor up to redraw
     process.stdout.write(`\x1B[${choices.length + 1}A`);
-    
+
     console.log(`${colors.cyan('?')} ${message}`);
     choices.forEach((choice, index) => {
       const marker = index === selectedIndex ? colors.cyan('❯') : ' ';

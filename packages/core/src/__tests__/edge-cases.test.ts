@@ -3,10 +3,10 @@ import { createI18n } from '../core';
 import type { Messages } from '../types';
 
 interface TestMessages extends Messages {
-  'simple': 'Simple text';
-  'param': 'Hello {{name}}!';
+  simple: 'Simple text';
+  param: 'Hello {{name}}!';
   'nested.key': 'Nested value';
-  'empty': '';
+  empty: '';
   'null.value': 'Value: {{value}}';
 }
 
@@ -26,7 +26,7 @@ describe('Edge Cases & Production Safety', () => {
     it('should warn on missing translations in development', () => {
       const originalEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'development';
-      
+
       const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const i18n = createI18n({
@@ -38,7 +38,7 @@ describe('Edge Cases & Production Safety', () => {
       i18n.t('missing');
 
       expect(consoleSpy).toHaveBeenCalledWith('[i18n] Missing translation: missing for locale: en');
-      
+
       consoleSpy.mockRestore();
       process.env.NODE_ENV = originalEnv;
     });
@@ -46,7 +46,7 @@ describe('Edge Cases & Production Safety', () => {
     it('should not warn in production', () => {
       const originalEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
-      
+
       const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const i18n = createI18n({
@@ -58,7 +58,7 @@ describe('Edge Cases & Production Safety', () => {
       i18n.t('missing');
 
       expect(consoleSpy).not.toHaveBeenCalled();
-      
+
       consoleSpy.mockRestore();
       process.env.NODE_ENV = originalEnv;
     });
@@ -79,7 +79,7 @@ describe('Edge Cases & Production Safety', () => {
 
       const result = i18n.t('param' as any);
       expect(result).toBe('Hello {{name}}!');
-      
+
       consoleSpy.mockRestore();
     });
 
@@ -234,8 +234,16 @@ describe('Edge Cases & Production Safety', () => {
       });
 
       const params = {
-        p1: '1', p2: '2', p3: '3', p4: '4', p5: '5',
-        p6: '6', p7: '7', p8: '8', p9: '9', p10: '10',
+        p1: '1',
+        p2: '2',
+        p3: '3',
+        p4: '4',
+        p5: '5',
+        p6: '6',
+        p7: '7',
+        p8: '8',
+        p9: '9',
+        p10: '10',
       };
 
       expect(i18n.t('many', params)).toBe('1 2 3 4 5 6 7 8 9 10');
@@ -279,7 +287,7 @@ describe('Edge Cases & Production Safety', () => {
       );
 
       const results = await Promise.all(promises);
-      
+
       results.forEach((result, i) => {
         expect(result).toBe(`Hello User${i}!`);
       });
@@ -307,7 +315,7 @@ describe('Edge Cases & Production Safety', () => {
       );
 
       const results = await Promise.all(promises);
-      
+
       // All results should be either 'English' or 'Spanish'
       results.forEach(result => {
         expect(['English', 'Spanish']).toContain(result);

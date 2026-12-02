@@ -59,44 +59,44 @@ describe('Spinner', () => {
 
   it('should start and stop spinner', () => {
     const spinner = createSpinner('Loading...');
-    
+
     // Mock stdout.write
     const writeSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-    
+
     spinner.start();
     expect(writeSpy).toHaveBeenCalled();
-    
+
     spinner.stop();
     expect(writeSpy).toHaveBeenCalledWith('\x1B[?25h'); // Show cursor
-    
+
     writeSpy.mockRestore();
   });
 
   it('should handle success state', () => {
     const spinner = createSpinner('Loading...');
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    
+
     spinner.succeed('Done!');
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('✓'));
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Done!'));
-    
+
     consoleSpy.mockRestore();
   });
 
   it('should handle failure state', () => {
     const spinner = createSpinner('Loading...');
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    
+
     spinner.fail('Failed!');
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('✗'));
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Failed!'));
-    
+
     consoleSpy.mockRestore();
   });
 
   it('should update spinner text', () => {
     const spinner = createSpinner('Initial...');
-    
+
     spinner.set('Updated...');
     expect(spinner).toBeDefined(); // Text is internal, just verify it doesn't crash
   });
@@ -109,36 +109,31 @@ describe('Commander', () => {
   });
 
   it('should set program information', () => {
-    const commander = createCommander()
-      .name('test-cli')
-      .description('Test CLI')
-      .version('1.0.0');
-    
+    const commander = createCommander().name('test-cli').description('Test CLI').version('1.0.0');
+
     expect(commander).toBeDefined();
   });
 
   it('should add commands', () => {
     const commander = createCommander();
-    
+
     const command = commander
       .command('test')
       .description('Test command')
       .option('-f, --flag', 'Test flag')
       .action(() => {});
-    
+
     expect(command).toBeDefined();
   });
 
   it('should parse simple commands', async () => {
     const commander = createCommander();
     let actionCalled = false;
-    
-    commander
-      .command('test')
-      .action(() => {
-        actionCalled = true;
-      });
-    
+
+    commander.command('test').action(() => {
+      actionCalled = true;
+    });
+
     await commander.parse(['node', 'script', 'test']);
     expect(actionCalled).toBe(true);
   });
@@ -146,15 +141,15 @@ describe('Commander', () => {
   it('should parse options', async () => {
     const commander = createCommander();
     let receivedOptions: any = {};
-    
+
     commander
       .command('test')
       .option('-n, --name <name>', 'Name option')
       .option('-f, --flag', 'Flag option')
-      .action((options) => {
+      .action(options => {
         receivedOptions = options;
       });
-    
+
     await commander.parse(['node', 'script', 'test', '-n', 'John', '-f']);
     expect(receivedOptions.name).toBe('John');
     expect(receivedOptions.flag).toBe(true);
@@ -166,28 +161,28 @@ describe('Commander', () => {
     const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('Process exit called');
     });
-    
-    await expect(commander.parse(['node', 'script', 'unknown'])).rejects.toThrow('Process exit called');
-    
+
+    await expect(commander.parse(['node', 'script', 'unknown'])).rejects.toThrow(
+      'Process exit called'
+    );
+
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Unknown command'));
     expect(exitSpy).toHaveBeenCalledWith(1);
-    
+
     consoleSpy.mockRestore();
     exitSpy.mockRestore();
   });
 
   it('should show help', async () => {
-    const commander = createCommander()
-      .name('test-cli')
-      .description('Test CLI');
-    
+    const commander = createCommander().name('test-cli').description('Test CLI');
+
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    
+
     await commander.parse(['node', 'script', '--help']);
-    
+
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('test-cli'));
     expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('Test CLI'));
-    
+
     consoleSpy.mockRestore();
   });
 });
@@ -197,7 +192,7 @@ describe('Glob', () => {
     // This is a basic test - in real scenarios, you'd use a temp directory
     const pattern = '*.json';
     const files = await glob(pattern, process.cwd());
-    
+
     // Should return array (might be empty if no JSON files in test dir)
     expect(Array.isArray(files)).toBe(true);
   });
@@ -205,14 +200,14 @@ describe('Glob', () => {
   it('should handle glob patterns with braces', async () => {
     const pattern = '*.{js,ts}';
     const files = await glob(pattern, process.cwd());
-    
+
     expect(Array.isArray(files)).toBe(true);
   });
 
   it('should handle double star patterns', async () => {
     const pattern = '**/*.ts';
     const files = await glob(pattern, process.cwd());
-    
+
     expect(Array.isArray(files)).toBe(true);
     // Should include TypeScript files
     expect(files.length).toBeGreaterThan(0);
@@ -220,7 +215,7 @@ describe('Glob', () => {
 
   it('should return sorted results', async () => {
     const files = await glob('**/*.ts', process.cwd());
-    
+
     if (files.length > 1) {
       const sorted = [...files].sort();
       expect(files).toEqual(sorted);

@@ -11,7 +11,14 @@ describe('pluralization follows CLDR rules for every locale', () => {
     const i18n = createI18n({
       locale: 'ru',
       messages: {
-        ru: { apples: { one: '{{count}} яблоко', few: '{{count}} яблока', many: '{{count}} яблок', other: '{{count}} яблока' } },
+        ru: {
+          apples: {
+            one: '{{count}} яблоко',
+            few: '{{count}} яблока',
+            many: '{{count}} яблок',
+            other: '{{count}} яблока',
+          },
+        },
       },
     });
     expect(i18n.t('apples', { count: 1 })).toBe('1 яблоко');
@@ -26,21 +33,50 @@ describe('pluralization follows CLDR rules for every locale', () => {
       locale: 'ar',
       messages: { ar: { d: { zero: 'z', one: 'o', two: 't', few: 'f', many: 'm', other: 'x' } } },
     });
-    expect([0, 1, 2, 3, 11, 100].map(count => i18n.t('d', { count }))).toEqual(['z', 'o', 't', 'f', 'm', 'x']);
+    expect([0, 1, 2, 3, 11, 100].map(count => i18n.t('d', { count }))).toEqual([
+      'z',
+      'o',
+      't',
+      'f',
+      'm',
+      'x',
+    ]);
   });
 
   it('selects Polish and Welsh categories', () => {
     const pl = createI18n({
       locale: 'pl',
-      messages: { pl: { f: { one: '1 plik', few: '{{count}} pliki', many: '{{count}} plików', other: '{{count}} pliku' } } },
+      messages: {
+        pl: {
+          f: {
+            one: '1 plik',
+            few: '{{count}} pliki',
+            many: '{{count}} plików',
+            other: '{{count}} pliku',
+          },
+        },
+      },
     });
-    expect([1, 3, 5, 22, 25].map(count => pl.t('f', { count }))).toEqual(['1 plik', '3 pliki', '5 plików', '22 pliki', '25 plików']);
+    expect([1, 3, 5, 22, 25].map(count => pl.t('f', { count }))).toEqual([
+      '1 plik',
+      '3 pliki',
+      '5 plików',
+      '22 pliki',
+      '25 plików',
+    ]);
 
     const cy = createI18n({
       locale: 'cy',
       messages: { cy: { c: { zero: 'z', one: 'o', two: 't', few: 'f', many: 'm', other: 'x' } } },
     });
-    expect([0, 1, 2, 3, 6, 7].map(count => cy.t('c', { count }))).toEqual(['z', 'o', 't', 'f', 'm', 'x']);
+    expect([0, 1, 2, 3, 6, 7].map(count => cy.t('c', { count }))).toEqual([
+      'z',
+      'o',
+      't',
+      'f',
+      'm',
+      'x',
+    ]);
   });
 
   it('uses the language rules for region subtags and underscore tags', () => {
@@ -68,7 +104,9 @@ describe('pluralization follows CLDR rules for every locale', () => {
   it('keeps an explicit zero form for count 0', () => {
     const i18n = createI18n({
       locale: 'en',
-      messages: { en: { items: { count: { zero: 'No items', one: 'One item', other: '{{count}} items' } } } },
+      messages: {
+        en: { items: { count: { zero: 'No items', one: 'One item', other: '{{count}} items' } } },
+      },
     });
     expect(i18n.t('items.count', { count: 0 })).toBe('No items');
     expect(i18n.t('items.count', { count: 1 })).toBe('One item');
@@ -89,7 +127,10 @@ describe('pluralization follows CLDR rules for every locale', () => {
     const i18n = createI18n({
       locale: 'de',
       fallbackLocale: 'en',
-      messages: { de: { n: '{{count}} Dateien' }, en: { n: { one: 'one file', other: '{{count}} files' } } },
+      messages: {
+        de: { n: '{{count}} Dateien' },
+        en: { n: { one: 'one file', other: '{{count}} files' } },
+      },
     });
     expect(i18n.t('n', { count: 3 })).toBe('3 Dateien');
   });
@@ -98,7 +139,10 @@ describe('pluralization follows CLDR rules for every locale', () => {
     const i18n = createI18n({
       locale: 'de',
       pluralizationRules: { tr: () => 'other' },
-      messages: { de: { x: { one: 'ein', other: 'viele' } }, tr: { x: { one: 'bir', other: 'çok' } } },
+      messages: {
+        de: { x: { one: 'ein', other: 'viele' } },
+        tr: { x: { one: 'bir', other: 'çok' } },
+      },
     });
     expect(i18n.t('x', { count: 1 })).toBe('ein');
     i18n.setLocale('tr');
@@ -121,7 +165,9 @@ describe('message lookup ignores non-string and inherited values', () => {
   beforeEach(() => {
     i18n = createI18n<Messages>({
       locale: 'en',
-      messages: { en: { user: { name: 'Name' }, greeting: 'Hi {{constructor}} {{toString}} {{name}}' } },
+      messages: {
+        en: { user: { name: 'Name' }, greeting: 'Hi {{constructor}} {{toString}} {{name}}' },
+      },
     });
   });
 
@@ -144,7 +190,9 @@ describe('message lookup ignores non-string and inherited values', () => {
   });
 
   it('does not let translation files pollute Object.prototype', () => {
-    const messages = JSON.parse('{"en":{"__proto__":{"polluted":"yes"},"a":{"constructor":{"prototype":{"polluted":"yes"}}}}}');
+    const messages = JSON.parse(
+      '{"en":{"__proto__":{"polluted":"yes"},"a":{"constructor":{"prototype":{"polluted":"yes"}}}}}'
+    );
     const instance = createI18n({ locale: 'en', messages });
     instance.addMessages('en', JSON.parse('{"__proto__":{"polluted":"yes"},"b":"B"}'));
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
@@ -152,7 +200,11 @@ describe('message lookup ignores non-string and inherited values', () => {
   });
 
   it('treats an empty-string translation as missing and uses the fallback locale', () => {
-    const i18nEmpty = createI18n({ locale: 'en', fallbackLocale: 'de', messages: { en: { e: '' }, de: { e: 'leer' } } });
+    const i18nEmpty = createI18n({
+      locale: 'en',
+      fallbackLocale: 'de',
+      messages: { en: { e: '' }, de: { e: 'leer' } },
+    });
     expect(i18nEmpty.t('e')).toBe('leer');
   });
 });
@@ -185,7 +237,9 @@ describe('ICU plugin plurals', () => {
     const i18n = createI18n({
       locale: 'ru',
       plugins: [icuPlugin],
-      messages: { ru: { n: '{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}' } },
+      messages: {
+        ru: { n: '{count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}' },
+      },
     });
     expect(i18n.t('n', { count: 5 })).toBe('5 файлов');
   });
@@ -193,14 +247,22 @@ describe('ICU plugin plurals', () => {
 
 describe('markdown plugin output is safe to insert as HTML', () => {
   it('escapes interpolated parameters', () => {
-    const i18n = createI18n({ locale: 'en', plugins: [markdownPlugin], messages: { en: { hi: '**Welcome** {{name}}' } } });
+    const i18n = createI18n({
+      locale: 'en',
+      plugins: [markdownPlugin],
+      messages: { en: { hi: '**Welcome** {{name}}' } },
+    });
     expect(i18n.t('hi', { name: '<img src=x onerror=alert(1)>' })).toBe(
       '<strong>Welcome</strong> &lt;img src=x onerror=alert(1)&gt;'
     );
   });
 
   it('escapes formatted values and leaves plain-text translations unescaped without the plugin', () => {
-    const i18n = createI18n({ locale: 'en', plugins: [markdownPlugin], messages: { en: { n: '*{{n:number}}* <b>' } } });
+    const i18n = createI18n({
+      locale: 'en',
+      plugins: [markdownPlugin],
+      messages: { en: { n: '*{{n:number}}* <b>' } },
+    });
     expect(i18n.t('n', { n: 1234 })).toBe('<em>1,234</em> &lt;b&gt;');
     const plain = createI18n({ locale: 'en', messages: { en: { hi: 'Hi {{name}}' } } });
     expect(plain.t('hi', { name: '<b>' })).toBe('Hi <b>');
@@ -211,8 +273,16 @@ describe('markdown plugin output is safe to insert as HTML', () => {
 
 describe('markdown links with parameters', () => {
   it('checks the URL after inserting parameters (a {{url}} parameter was a javascript: link)', () => {
-    const i18n = createI18n({ locale: 'en', plugins: [markdownPlugin], messages: { en: { site: 'Visit [my site]({{url}})' } } });
-    for (const url of ['javascript:alert(document.cookie)', 'java\tscript:alert(1)', ' data:text/html,x']) {
+    const i18n = createI18n({
+      locale: 'en',
+      plugins: [markdownPlugin],
+      messages: { en: { site: 'Visit [my site]({{url}})' } },
+    });
+    for (const url of [
+      'javascript:alert(document.cookie)',
+      'java\tscript:alert(1)',
+      ' data:text/html,x',
+    ]) {
       expect(i18n.t('site', { url })).toBe('Visit <a href="#">my site</a>');
     }
     expect(i18n.t('site', { url: 'https://example.com/a' })).toBe(
@@ -225,7 +295,9 @@ describe('placeholders use the configured formats', () => {
   it('applies formats.number.default and named formats ({{n:number}}, {{n:number:percent}}, {{d:date:iso}})', () => {
     const i18n = createI18n({
       locale: 'en',
-      messages: { en: { total: '{{n:number}}', share: '{{n:number:percent}}', day: '{{d:date:iso}}' } },
+      messages: {
+        en: { total: '{{n:number}}', share: '{{n:number:percent}}', day: '{{d:date:iso}}' },
+      },
       formats: {
         number: { default: { minimumFractionDigits: 2 }, percent: { style: 'percent' } },
         date: { iso: { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' } },
@@ -239,8 +311,13 @@ describe('placeholders use the configured formats', () => {
 });
 
 describe('translation cache keys', () => {
-  it('does not return another call\'s text for values with the same JSON (null, NaN, Infinity)', () => {
-    const i18n = createI18n({ locale: 'en', messages: { en: { v: 'Value: {{n}}', items: { one: '{{count}} item', other: '{{count}} items' } } } });
+  it("does not return another call's text for values with the same JSON (null, NaN, Infinity)", () => {
+    const i18n = createI18n({
+      locale: 'en',
+      messages: {
+        en: { v: 'Value: {{n}}', items: { one: '{{count}} item', other: '{{count}} items' } },
+      },
+    });
     expect(i18n.t('v', { n: null })).toBe('Value: ');
     expect(i18n.t('v', { n: NaN })).toBe('Value: NaN');
     expect(i18n.t('v', { n: Infinity })).toBe('Value: Infinity');
@@ -252,18 +329,30 @@ describe('translation cache keys', () => {
 describe('locale fallback chain', () => {
   it('falls back to the base language before the fallback locale (en-US → en, pt-BR → pt → en)', () => {
     expect(createI18n({ locale: 'en-US', messages: { en: { hi: 'Hi' } } }).t('hi')).toBe('Hi');
-    const i18n = createI18n({ locale: 'pt-BR', fallbackLocale: 'en', messages: { pt: { hi: 'Olá' }, en: { hi: 'Hi', only: 'EN' } } });
+    const i18n = createI18n({
+      locale: 'pt-BR',
+      fallbackLocale: 'en',
+      messages: { pt: { hi: 'Olá' }, en: { hi: 'Hi', only: 'EN' } },
+    });
     expect([i18n.t('hi'), i18n.t('only')]).toEqual(['Olá', 'EN']);
-    expect(createI18n({ locale: 'zh-Hant-TW', messages: { zh: { hi: '你好' } } }).t('hi')).toBe('你好');
+    expect(createI18n({ locale: 'zh-Hant-TW', messages: { zh: { hi: '你好' } } }).t('hi')).toBe(
+      '你好'
+    );
   });
 });
 
 describe('markdown placeholder restoration', () => {
-  it('keeps $$, $& and $\' literal and restores links nested in bold', () => {
+  it("keeps $$, $& and $' literal and restores links nested in bold", () => {
     const i18n = createI18n({
       locale: 'en',
       plugins: [markdownPlugin],
-      messages: { en: { price: 'Only **$$5** today', amp: 'Use `$&` here', nested: 'See **[docs](https://x.y)**' } },
+      messages: {
+        en: {
+          price: 'Only **$$5** today',
+          amp: 'Use `$&` here',
+          nested: 'See **[docs](https://x.y)**',
+        },
+      },
     });
     expect(i18n.t('price')).toBe('Only <strong>$$5</strong> today');
     expect(i18n.t('amp')).toBe('Use <code>$&amp;</code> here');
@@ -273,8 +362,16 @@ describe('markdown placeholder restoration', () => {
 
 describe('hasTranslation', () => {
   it('follows the lookup chain of t() (it checked only the exact locale), with an exact option', () => {
-    const i18n = createI18n({ locale: 'en-US', fallbackLocale: 'de', messages: { en: { hi: 'Hi' }, de: { bye: 'Tschüss' } } });
-    expect([i18n.hasTranslation('hi'), i18n.hasTranslation('bye'), i18n.hasTranslation('none' as 'hi')]).toEqual([true, true, false]);
+    const i18n = createI18n({
+      locale: 'en-US',
+      fallbackLocale: 'de',
+      messages: { en: { hi: 'Hi' }, de: { bye: 'Tschüss' } },
+    });
+    expect([
+      i18n.hasTranslation('hi'),
+      i18n.hasTranslation('bye'),
+      i18n.hasTranslation('none' as 'hi'),
+    ]).toEqual([true, true, false]);
     expect(i18n.hasTranslation('hi', undefined, { exact: true })).toBe(false);
     expect(i18n.hasTranslation('hi', 'en', { exact: true })).toBe(true);
   });

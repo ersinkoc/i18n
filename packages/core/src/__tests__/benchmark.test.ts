@@ -16,7 +16,7 @@ describe('Benchmarks vs Competitors', () => {
       // Simulate additional processing overhead
       JSON.parse(JSON.stringify(result));
       return result;
-    }
+    },
   };
 
   const mockReactIntl = {
@@ -31,7 +31,7 @@ describe('Benchmarks vs Competitors', () => {
       // Simulate ICU parsing overhead
       result.split(' ').join(' ');
       return result;
-    }
+    },
   };
 
   // Note: This test is skipped because performance benchmarks are highly variable
@@ -74,7 +74,9 @@ describe('Benchmarks vs Competitors', () => {
 
     console.log(`@oxog/i18n: ${oxogTime.toFixed(2)}ms`);
     console.log(`i18next (simulated): ${i18nextTime.toFixed(2)}ms`);
-    console.log(`Performance improvement: ${((i18nextTime - oxogTime) / i18nextTime * 100).toFixed(1)}%`);
+    console.log(
+      `Performance improvement: ${(((i18nextTime - oxogTime) / i18nextTime) * 100).toFixed(1)}%`
+    );
 
     // @oxog/i18n should be faster or comparable (performance can vary)
     // Note: Performance tests can be affected by system load, CI/CD environments, etc.
@@ -121,7 +123,9 @@ describe('Benchmarks vs Competitors', () => {
 
     console.log(`@oxog/i18n: ${oxogTime.toFixed(2)}ms`);
     console.log(`react-intl (simulated): ${intlTime.toFixed(2)}ms`);
-    console.log(`Performance improvement: ${((intlTime - oxogTime) / intlTime * 100).toFixed(1)}%`);
+    console.log(
+      `Performance improvement: ${(((intlTime - oxogTime) / intlTime) * 100).toFixed(1)}%`
+    );
 
     expect(oxogTime).toBeLessThan(intlTime * 1.3); // Allow up to 30% slower due to test variance
   });
@@ -169,7 +173,7 @@ describe('Benchmarks vs Competitors', () => {
 
     const competitorFeatures = [
       'core translation',
-      'parameter interpolation', 
+      'parameter interpolation',
       'pluralization (with CLDR)',
       'nested keys',
       'locale switching',
@@ -203,7 +207,7 @@ describe('Benchmarks vs Competitors', () => {
     for (let key = 0; key < 1000; key++) {
       largeConfig.messages['en'][`key${key}`] = `Value ${key} in en`;
     }
-    
+
     for (let locale = 1; locale < 10; locale++) {
       const localeName = `lang${locale}`;
       largeConfig.messages[localeName] = {};
@@ -224,7 +228,7 @@ describe('Benchmarks vs Competitors', () => {
 
     // Verify it works correctly
     expect(oxogI18n.t('key0')).toBe('Value 0 in en');
-    
+
     oxogI18n.setLocale('lang5');
     expect(oxogI18n.t('key0')).toBe('Value 0 in lang5');
   });

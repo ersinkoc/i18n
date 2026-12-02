@@ -1,0 +1,23 @@
+
+# oxog-standard: source code only
+*.md
+*.mdx
+*.json
+*.jsonc
+*.yml
+*.yaml
+*.html
+*.css
+*.scss
+*.svg
+*.txt
+*.d.ts
+dist/
+coverage/
+website/
+website-*/
+docs/
+examples/
+**/fixtures/
+test-fixtures/
+.temp_files/

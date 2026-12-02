@@ -13,8 +13,18 @@ function makeI18n() {
   return createI18n({
     locale: 'en',
     messages: {
-      en: { title: 'Hello', link: 'Read <0>the docs</0>', welcome: 'Welcome {{name}}', multi: 'Line\n<0>bold\ntext</0>' },
-      es: { title: 'Hola', link: 'Lee <0>la documentación</0>', welcome: 'Bienvenido {{name}}', multi: 'Línea' },
+      en: {
+        title: 'Hello',
+        link: 'Read <0>the docs</0>',
+        welcome: 'Welcome {{name}}',
+        multi: 'Line\n<0>bold\ntext</0>',
+      },
+      es: {
+        title: 'Hola',
+        link: 'Lee <0>la documentación</0>',
+        welcome: 'Bienvenido {{name}}',
+        multi: 'Línea',
+      },
     },
   });
 }
@@ -66,7 +76,11 @@ describe('useTranslation', () => {
   });
 });
 
-const MemoAmount = memo(function MemoAmount({ formatNumber }: { formatNumber: UseTranslationResult['formatNumber'] }) {
+const MemoAmount = memo(function MemoAmount({
+  formatNumber,
+}: {
+  formatNumber: UseTranslationResult['formatNumber'];
+}) {
   return <p data-testid="amount">{formatNumber(1234.5)}</p>;
 });
 
@@ -82,7 +96,10 @@ function AmountPage() {
 
 describe('useTranslation after 0.2.0', () => {
   it('returns new format functions after a locale change (memoized children kept the old locale)', () => {
-    const i18n = createI18n({ locale: 'en', messages: { en: { title: 'Hello' }, de: { title: 'Hallo' } } });
+    const i18n = createI18n({
+      locale: 'en',
+      messages: { en: { title: 'Hello' }, de: { title: 'Hallo' } },
+    });
     render(
       <I18nProvider i18n={i18n}>
         <AmountPage />
@@ -112,7 +129,11 @@ describe('Trans', () => {
     const i18n = makeI18n();
     const { container } = render(
       <I18nProvider i18n={i18n}>
-        <Trans id="welcome" values={{ name: '<0>admin</0>' }} components={{ 0: <a href="/admin" /> }} />
+        <Trans
+          id="welcome"
+          values={{ name: '<0>admin</0>' }}
+          components={{ 0: <a href="/admin" /> }}
+        />
       </I18nProvider>
     );
     expect(container.querySelector('a')).toBeNull();

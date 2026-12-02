@@ -4,13 +4,13 @@ export interface I18nPluginOptions {
    * @default ['src/**\/*.{ts,tsx,js,jsx}']
    */
   include?: string[];
-  
+
   /**
    * Glob patterns for files to exclude
    * @default ['node_modules/**']
    */
   exclude?: string[];
-  
+
   /**
    * Directory containing translation files (`<locale>.json` or `<locale>/<namespace>.json`),
    * resolved against the Vite root.
@@ -26,7 +26,7 @@ export interface I18nPluginOptions {
    * @default 'en'
    */
   defaultLocale?: string;
-  
+
   /**
    * TypeScript generation options
    */
@@ -36,14 +36,14 @@ export interface I18nPluginOptions {
      * @default true
      */
     generate?: boolean;
-    
+
     /**
      * Output file for generated types
      * @default './src/types/i18n.d.ts'
      */
     outputFile?: string;
   };
-  
+
   /**
    * Annotate modules with the translation keys they use and strip unused keys from
    * emitted locale JSON assets whose file name contains "locales". Only literal keys
@@ -52,7 +52,7 @@ export interface I18nPluginOptions {
    * @default false
    */
   optimize?: boolean;
-  
+
   /**
    * Enable HMR for translation files
    * @default true

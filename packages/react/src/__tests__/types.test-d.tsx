@@ -29,7 +29,12 @@ export function Page() {
     <I18nProvider i18n={i18n}>
       <h1>{t('greeting', { name: 'React' })}</h1>
       <T id="items.count" values={{ count: 5 }} title="tooltip" role="status" />
-      <Trans id="greeting" values={{ name: 'x' }} components={{ 0: <strong /> }} aria-live="polite" />
+      <Trans
+        id="greeting"
+        values={{ name: 'x' }}
+        components={{ 0: <strong /> }}
+        aria-live="polite"
+      />
     </I18nProvider>
   );
 }

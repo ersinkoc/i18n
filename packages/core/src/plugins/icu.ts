@@ -1,10 +1,17 @@
 import type { I18nPlugin, TranslationParams } from '../types';
 
 type ChoiceKind = 'plural' | 'select' | 'selectordinal';
-type Part = string
+type Part =
+  | string
   | { kind: 'value'; name: string; source: string }
   | { kind: 'number' }
-  | { kind: ChoiceKind; name: string; source: string; choices: Map<string, Part[]>; offset: number };
+  | {
+      kind: ChoiceKind;
+      name: string;
+      source: string;
+      choices: Map<string, Part[]>;
+      offset: number;
+    };
 
 class InvalidPattern extends Error {}
 
@@ -76,10 +83,11 @@ class MessageParser {
         }
       } else if (current === "'" && this.take(/''/y)) {
         literal += "'";
-      } else if (current === "'" && (
-        ['{', '}'].includes(this.source.charAt(this.cursor + 1)) ||
-        (pound && this.source.charAt(this.cursor + 1) === '#')
-      )) {
+      } else if (
+        current === "'" &&
+        (['{', '}'].includes(this.source.charAt(this.cursor + 1)) ||
+          (pound && this.source.charAt(this.cursor + 1) === '#'))
+      ) {
         literal += this.quote();
       } else {
         this.cursor++;
@@ -98,7 +106,8 @@ class MessageParser {
     this.space();
     const name = this.expect(/[\p{ID_Continue}]+/uy);
     this.space();
-    if (this.take(/\}/y)) return { kind: 'value', name, source: this.source.slice(start, this.cursor) };
+    if (this.take(/\}/y))
+      return { kind: 'value', name, source: this.source.slice(start, this.cursor) };
     this.expect(/,/y);
     this.space();
     const kind = this.expect(/selectordinal|plural|select/y) as ChoiceKind; // The scanner accepts only these three literals.
@@ -109,9 +118,10 @@ class MessageParser {
     this.space();
     const choices = new Map<string, Part[]>();
     while (!this.take(/\}/y)) {
-      const selector = kind !== 'select' && this.take(/=/y)
-        ? '=' + this.number()
-        : this.expect(/[\p{ID_Continue}]+/uy);
+      const selector =
+        kind !== 'select' && this.take(/=/y)
+          ? '=' + this.number()
+          : this.expect(/[\p{ID_Continue}]+/uy);
       this.space();
       this.expect(/\{/y);
       const option = this.message(depth + 1, kind !== 'select');
@@ -140,29 +150,34 @@ function format(parts: Part[], params: TranslationParams, locale: string): strin
   let numbers: Intl.NumberFormat | undefined;
 
   function render(message: Part[], pound?: number): string {
-    return message.map(part => {
-      if (typeof part === 'string') return part;
-      if (part.kind === 'number') {
-        return pound === undefined ? '#' : (numbers ??= new Intl.NumberFormat(intlLocale, numberOptions)).format(pound);
-      }
-      if (!Object.hasOwn(params, part.name)) return part.source;
-      const value = params[part.name];
-      if (part.kind === 'value') return String(value);
-      if (part.kind === 'select') {
-        const selection = part.choices.get(String(value)) ?? part.choices.get('other');
-        return selection ? render(selection) : part.source;
-      }
-      if (typeof value !== 'number' || !Number.isFinite(value)) return part.source;
-      const adjusted = value - part.offset;
-      if (!Number.isFinite(adjusted)) return part.source;
-      const exact = part.choices.get('=' + value);
-      if (exact) return render(exact, adjusted);
-      const rules = part.kind === 'plural'
-        ? (cardinal ??= new Intl.PluralRules(intlLocale, numberOptions))
-        : (ordinal ??= new Intl.PluralRules(intlLocale, { ...numberOptions, type: 'ordinal' }));
-      const selection = part.choices.get(rules.select(adjusted)) ?? part.choices.get('other');
-      return selection ? render(selection, adjusted) : part.source;
-    }).join('');
+    return message
+      .map(part => {
+        if (typeof part === 'string') return part;
+        if (part.kind === 'number') {
+          return pound === undefined
+            ? '#'
+            : (numbers ??= new Intl.NumberFormat(intlLocale, numberOptions)).format(pound);
+        }
+        if (!Object.hasOwn(params, part.name)) return part.source;
+        const value = params[part.name];
+        if (part.kind === 'value') return String(value);
+        if (part.kind === 'select') {
+          const selection = part.choices.get(String(value)) ?? part.choices.get('other');
+          return selection ? render(selection) : part.source;
+        }
+        if (typeof value !== 'number' || !Number.isFinite(value)) return part.source;
+        const adjusted = value - part.offset;
+        if (!Number.isFinite(adjusted)) return part.source;
+        const exact = part.choices.get('=' + value);
+        if (exact) return render(exact, adjusted);
+        const rules =
+          part.kind === 'plural'
+            ? (cardinal ??= new Intl.PluralRules(intlLocale, numberOptions))
+            : (ordinal ??= new Intl.PluralRules(intlLocale, { ...numberOptions, type: 'ordinal' }));
+        const selection = part.choices.get(rules.select(adjusted)) ?? part.choices.get('other');
+        return selection ? render(selection, adjusted) : part.source;
+      })
+      .join('');
   }
 
   return render(parts);

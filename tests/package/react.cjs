@@ -6,5 +6,8 @@ const { createElement: h } = require('react');
 const { renderToString } = require('react-dom/server');
 
 const i18n = createI18n({ locale: 'es', messages: { es: { title: 'Hola' } } });
-assert.equal(renderToString(h(I18nProvider, { i18n }, h(T, { id: 'title', as: 'h1' }))), '<h1>Hola</h1>');
+assert.equal(
+  renderToString(h(I18nProvider, { i18n }, h(T, { id: 'title', as: 'h1' }))),
+  '<h1>Hola</h1>'
+);
 console.log('react CJS smoke ok');

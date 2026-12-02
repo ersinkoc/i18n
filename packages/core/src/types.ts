@@ -6,7 +6,15 @@ export type TranslationParams = Record<string, TranslationValue>;
 
 export type ParseKeys<T> = T extends `${infer _Start}{{${infer Param}}}${infer Rest}`
   ? Param extends `${infer Key}:${infer Type}`
-    ? { [K in Key]: Type extends 'number' ? number : Type extends 'boolean' ? boolean : Type extends 'date' ? Date : string } & ParseKeys<Rest>
+    ? {
+        [K in Key]: Type extends 'number'
+          ? number
+          : Type extends 'boolean'
+            ? boolean
+            : Type extends 'date'
+              ? Date
+              : string;
+      } & ParseKeys<Rest>
     : { [K in Param]: TranslationValue } & ParseKeys<Rest>
   : object;
 
@@ -63,7 +71,7 @@ type TranslationArgs<V> = V extends string
   : [params?: TranslationParams];
 
 export type TranslationFunction<TMessages extends object = Messages> = <
-  TKey extends TranslationKey<TMessages>
+  TKey extends TranslationKey<TMessages>,
 >(
   key: TKey,
   ...args: TranslationArgs<TranslationValueAt<TMessages, TKey>>
@@ -77,7 +85,13 @@ export type DeepPartial<T> = T extends string ? T : { [K in keyof T]?: DeepParti
 export interface I18nPlugin<TMessages extends object = Messages> {
   name: string;
   /** The optional message locale identifies the catalog that supplied the text after fallback. */
-  transform?: (key: string, value: string, params: TranslationParams, locale: LocaleCode, messageLocale?: LocaleCode) => string;
+  transform?: (
+    key: string,
+    value: string,
+    params: TranslationParams,
+    locale: LocaleCode,
+    messageLocale?: LocaleCode
+  ) => string;
   beforeLoad?: (locale: LocaleCode, messages: TMessages) => TMessages;
   afterLoad?: (locale: LocaleCode, messages: TMessages) => void;
   format?: (value: TranslationValue, format: string, locale: LocaleCode) => string;
@@ -127,7 +141,11 @@ export interface I18nInstance<TMessages extends object = Messages> {
    * `fallbackLocale` and its base languages. Pass `{ exact: true }` to check only that
    * locale's own catalog (e.g. to list keys still missing from a translation).
    */
-  hasTranslation(key: TranslationKey<TMessages>, locale?: LocaleCode, options?: { exact?: boolean }): boolean;
+  hasTranslation(
+    key: TranslationKey<TMessages>,
+    locale?: LocaleCode,
+    options?: { exact?: boolean }
+  ): boolean;
   addMessages(locale: LocaleCode, messages: DeepPartial<TMessages>): void;
   addPlugin(plugin: I18nPlugin<TMessages>): void;
   removePlugin(pluginName: string): void;
@@ -147,11 +165,9 @@ export interface I18nInstance<TMessages extends object = Messages> {
 
 export type ExtractTranslationKeys<T> = TranslationKey<T>;
 
-export type ExtractTranslationParams<
-  TMessages extends object,
-  TKey extends string
-> = TranslationValueAt<TMessages, TKey> extends infer V
-  ? V extends string
-    ? ParseKeys<V> & TranslationParams
-    : TranslationParams
-  : TranslationParams;
+export type ExtractTranslationParams<TMessages extends object, TKey extends string> =
+  TranslationValueAt<TMessages, TKey> extends infer V
+    ? V extends string
+      ? ParseKeys<V> & TranslationParams
+      : TranslationParams
+    : TranslationParams;

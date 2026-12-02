@@ -12,7 +12,7 @@ interface SyncOptions {
 
 export async function sync(options: SyncOptions) {
   const spinner = createSpinner('Loading translations').start();
-  
+
   try {
     // Load source translations
     const sourceFile = path.join(options.path, `${options.source}.json`);
@@ -30,10 +30,10 @@ export async function sync(options: SyncOptions) {
       );
       process.exit(1);
     }
-    
+
     // Get target locales
     let targetLocales: string[] = [];
-    
+
     if (options.target) {
       targetLocales = options.target.split(',').map(l => l.trim());
     } else {
@@ -42,15 +42,15 @@ export async function sync(options: SyncOptions) {
       const localeFiles = files.filter(f => f.endsWith('.json') && f !== `${options.source}.json`);
       targetLocales = localeFiles.map(f => path.basename(f, '.json'));
     }
-    
+
     spinner.set(`Syncing to ${targetLocales.length} locales`);
-    
+
     const syncResults: Record<string, { added: number; updated: number }> = {};
-    
+
     for (const locale of targetLocales) {
       const targetFile = path.join(options.path, `${locale}.json`);
       let targetTranslations = {};
-      
+
       // Load existing target translations
       try {
         const content = await fs.readFile(targetFile, 'utf-8');
@@ -69,39 +69,39 @@ export async function sync(options: SyncOptions) {
         // File doesn't exist, will create new
         // This is expected for new locales
       }
-      
+
       // Sync translations
       const result = syncTranslations(sourceTranslations, targetTranslations);
       syncResults[locale] = result.stats;
-      
+
       // Ask for confirmation if there are changes
       if (result.stats.added > 0 || result.stats.updated > 0) {
         spinner.stop();
-        
+
         console.log(`\n${colors.yellow(locale)}:`);
         console.log(colors.gray(`  Added: ${result.stats.added}`));
         console.log(colors.gray(`  Updated: ${result.stats.updated}`));
-        
+
         const prompts = createPrompts();
         const confirm = await prompts.confirm({
           message: `Apply changes to ${locale}?`,
           initial: true,
         });
         prompts.close();
-        
+
         if (confirm) {
           await fs.writeFile(targetFile, JSON.stringify(result.merged, null, 2));
         }
-        
+
         spinner.start();
       }
     }
-    
+
     spinner.succeed('Sync complete');
-    
+
     // Show summary
     console.log('\n' + colors.green('✨ Sync summary:'));
-    
+
     for (const [locale, stats] of Object.entries(syncResults)) {
       if (stats.added > 0 || stats.updated > 0) {
         console.log(colors.gray(`${locale}: +${stats.added} added, ~${stats.updated} updated`));
@@ -109,7 +109,6 @@ export async function sync(options: SyncOptions) {
         console.log(colors.gray(`${locale}: up to date`));
       }
     }
-    
   } catch (error) {
     spinner.fail('Sync failed');
     console.error(error);
@@ -127,14 +126,14 @@ interface SyncResult {
 
 function syncTranslations(source: any, target: any): SyncResult {
   const stats = { added: 0, updated: 0 };
-  
+
   function merge(src: any, tgt: any): any {
     if (typeof src !== 'object' || src === null) {
       return src;
     }
-    
+
     const result = { ...tgt };
-    
+
     for (const [key, value] of Object.entries(src)) {
       if (!Object.prototype.hasOwnProperty.call(result, key)) {
         // New key
@@ -150,10 +149,10 @@ function syncTranslations(source: any, target: any): SyncResult {
         stats.updated++;
       }
     }
-    
+
     return result;
   }
-  
+
   return {
     merged: merge(source, target),
     stats,

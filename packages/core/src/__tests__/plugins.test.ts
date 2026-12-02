@@ -43,24 +43,37 @@ describe('Markdown Plugin', () => {
 });
 
 describe('ICU Plugin', () => {
-  const format = (pattern: string, params: Parameters<NonNullable<typeof icuPlugin.transform>>[2], locale = 'en') =>
-    icuPlugin.transform?.('fixture', pattern, params, locale);
+  const format = (
+    pattern: string,
+    params: Parameters<NonNullable<typeof icuPlugin.transform>>[2],
+    locale = 'en'
+  ) => icuPlugin.transform?.('fixture', pattern, params, locale);
 
   it('uses the language plural categories for any argument name', () => {
-    const polish = '{files, plural, =2 {exact} one {# plik} few {# pliki} many {# plików} other {# pliku}}';
+    const polish =
+      '{files, plural, =2 {exact} one {# plik} few {# pliki} many {# plików} other {# pliku}}';
     expect(format(polish, { files: 1 }, 'pl-PL')).toBe('1 plik');
     expect(format(polish, { files: 2 }, 'pl-PL')).toBe('exact');
     expect(format(polish, { files: 3 }, 'pl-PL')).toBe('3 pliki');
     expect(format(polish, { files: 5 }, 'pl-PL')).toBe('5 plików');
     expect(format(polish, { files: 1.5 }, 'pl-PL')).toBe('1,5 pliku');
-    expect(format('{pages, plural, two {Two pages} other {Other}}', { pages: 2 }, 'ar')).toBe('Two pages');
+    expect(format('{pages, plural, two {Two pages} other {Other}}', { pages: 2 }, 'ar')).toBe(
+      'Two pages'
+    );
   });
 
   it('formats nested branches, exact selections, offsets, and adjacent arguments', () => {
-    const message = '{role, select, owner {{guests, plural, offset:1 =1 {Alone} one {{name} and # guest} other {{name} and # guests}}} coowner {Co-owner} other {Visitor}} {location}';
-    expect(format(message, { role: 'owner', guests: 1, name: 'Ada', location: 'here' })).toBe('Alone here');
-    expect(format(message, { role: 'owner', guests: 2, name: 'Ada', location: 'here' })).toBe('Ada and 1 guest here');
-    expect(format(message, { role: 'owner', guests: 3, name: 'Ada', location: 'here' })).toBe('Ada and 2 guests here');
+    const message =
+      '{role, select, owner {{guests, plural, offset:1 =1 {Alone} one {{name} and # guest} other {{name} and # guests}}} coowner {Co-owner} other {Visitor}} {location}';
+    expect(format(message, { role: 'owner', guests: 1, name: 'Ada', location: 'here' })).toBe(
+      'Alone here'
+    );
+    expect(format(message, { role: 'owner', guests: 2, name: 'Ada', location: 'here' })).toBe(
+      'Ada and 1 guest here'
+    );
+    expect(format(message, { role: 'owner', guests: 3, name: 'Ada', location: 'here' })).toBe(
+      'Ada and 2 guests here'
+    );
     expect(format(message, { role: 'coowner', location: 'here' })).toBe('Co-owner here');
     expect(format(message, { role: 'unknown', location: 'here' })).toBe('Visitor here');
     const ordinal = '{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}';
@@ -69,7 +82,9 @@ describe('ICU Plugin', () => {
 
   it('recognizes escaped syntax, leaves legacy interpolation intact, and keeps missing values visible', () => {
     const pattern = "{items, plural, other {'#' # '{x}' isn''t {missing}}} {{account}}";
-    expect(format(pattern, { items: 5, account: 'Ada' })).toBe("# 5 {x} isn't {missing} {{account}}");
+    expect(format(pattern, { items: 5, account: 'Ada' })).toBe(
+      "# 5 {x} isn't {missing} {{account}}"
+    );
     const missingChoice = '{items, plural, other {# things}}';
     expect(format(missingChoice, {})).toBe(missingChoice);
     const malformed = '{role, select, owner {Owner}';
@@ -80,7 +95,10 @@ describe('ICU Plugin', () => {
     const i18n = createI18n({
       locale: 'pl',
       fallbackLocale: 'en',
-      messages: { pl: {}, en: { files: '{files, plural, one {One} few {Wrong} other {# files}} for {{name}}' } },
+      messages: {
+        pl: {},
+        en: { files: '{files, plural, one {One} few {Wrong} other {# files}} for {{name}}' },
+      },
       plugins: [icuPlugin],
     });
     expect(i18n.t('files', { files: 2, name: 'Ada' })).toBe('2 files for Ada');
@@ -123,7 +141,8 @@ describe('ICU Plugin', () => {
       locale: 'en',
       messages: {
         en: {
-          complex: '{name} has {count, plural, =0 {no messages} =1 {one message} other {# messages}}',
+          complex:
+            '{name} has {count, plural, =0 {no messages} =1 {one message} other {# messages}}',
         },
       },
       plugins: [icuPlugin],

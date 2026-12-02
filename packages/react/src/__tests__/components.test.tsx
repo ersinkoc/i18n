@@ -47,7 +47,7 @@ describe('T Component', () => {
         <T id="greeting" />
       </TestWrapper>
     );
-    
+
     expect(screen.getByText('Hello!')).toBeInTheDocument();
   });
 
@@ -57,7 +57,7 @@ describe('T Component', () => {
         <T id="welcome" values={{ name: 'John' }} />
       </TestWrapper>
     );
-    
+
     expect(screen.getByText('Welcome John!')).toBeInTheDocument();
   });
 
@@ -67,7 +67,7 @@ describe('T Component', () => {
         <T id="greeting" as="h1" />
       </TestWrapper>
     );
-    
+
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading).toHaveTextContent('Hello!');
   });
@@ -78,7 +78,7 @@ describe('T Component', () => {
         <T id="greeting" className="test-class" />
       </TestWrapper>
     );
-    
+
     const element = screen.getByText('Hello!');
     expect(element).toHaveClass('test-class');
   });
@@ -89,7 +89,7 @@ describe('T Component', () => {
         <T id="items.count" values={{ count: 5 }} />
       </TestWrapper>
     );
-    
+
     expect(screen.getByText('5 items')).toBeInTheDocument();
   });
 
@@ -99,15 +99,15 @@ describe('T Component', () => {
         <T id="items.count" values={{ count: 0 }} />
       </TestWrapper>
     );
-    
+
     expect(screen.getByText('No items')).toBeInTheDocument();
-    
+
     rerender(
       <TestWrapper>
         <T id="items.count" values={{ count: 1 }} />
       </TestWrapper>
     );
-    
+
     expect(screen.getByText('One item')).toBeInTheDocument();
   });
 });
@@ -124,12 +124,12 @@ describe('Trans Component', () => {
         />
       </TestWrapper>
     );
-    
+
     // Check that the link component is rendered with correct text
     const link = screen.getByTestId('link');
     expect(link).toBeInTheDocument();
     expect(link).toHaveTextContent('here');
-    
+
     // Check that the parent contains the full text
     const parent = link.parentElement;
     expect(parent).toHaveTextContent('Click here to continue');
@@ -156,7 +156,7 @@ describe('Trans Component', () => {
         />
       </I18nProvider>
     );
-    
+
     expect(screen.getByTestId('bold')).toBeInTheDocument();
     expect(screen.getByTestId('italic')).toBeInTheDocument();
   });
@@ -174,7 +174,7 @@ describe('Trans Component', () => {
         />
       </TestWrapper>
     );
-    
+
     // Find the div with complex-trans class
     const container = document.querySelector('.complex-trans');
     expect(container).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe('NumberFormat Component', () => {
         <NumberFormat value={1234.56} />
       </TestWrapper>
     );
-    
+
     expect(screen.getByText('1,234.56')).toBeInTheDocument();
   });
 
@@ -209,7 +209,7 @@ describe('NumberFormat Component', () => {
         <NumberFormat value={1234.56} format="currency" />
       </I18nProvider>
     );
-    
+
     expect(screen.getByText('$1,234.56')).toBeInTheDocument();
   });
 
@@ -219,7 +219,7 @@ describe('NumberFormat Component', () => {
         <NumberFormat value={123} as="strong" className="number" />
       </TestWrapper>
     );
-    
+
     const element = screen.getByText('123');
     expect(element.tagName).toBe('STRONG');
     expect(element).toHaveClass('number');
@@ -229,13 +229,13 @@ describe('NumberFormat Component', () => {
 describe('DateFormat Component', () => {
   it('should format dates', () => {
     const date = new Date('2024-01-15T12:00:00Z');
-    
+
     render(
       <TestWrapper>
         <DateFormat value={date} />
       </TestWrapper>
     );
-    
+
     // Date formatting can vary by locale and browser
     expect(screen.getByText(/2024|Jan|15/)).toBeInTheDocument();
   });
@@ -252,25 +252,25 @@ describe('DateFormat Component', () => {
     });
 
     const date = new Date('2024-01-15T12:00:00Z');
-    
+
     render(
       <I18nProvider i18n={i18nWithFormats}>
         <DateFormat value={date} format="short" />
       </I18nProvider>
     );
-    
+
     expect(screen.getByText(/2024|Jan|15/)).toBeInTheDocument();
   });
 
   it('should apply custom element and className', () => {
     const date = new Date('2024-01-15T12:00:00Z');
-    
+
     render(
       <TestWrapper>
         <DateFormat value={date} as="time" className="date" />
       </TestWrapper>
     );
-    
+
     const element = screen.getByText(/2024|Jan|15/);
     expect(element.tagName).toBe('TIME');
     expect(element).toHaveClass('date');
@@ -281,52 +281,52 @@ describe('RelativeTime Component', () => {
   it('should format relative time', () => {
     const now = new Date();
     const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    
+
     render(
       <TestWrapper>
         <RelativeTime value={yesterday} baseDate={now} />
       </TestWrapper>
     );
-    
+
     expect(screen.getByText('yesterday')).toBeInTheDocument();
   });
 
   it('should use current time as default base', () => {
     const now = new Date();
     const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-    
+
     render(
       <TestWrapper>
         <RelativeTime value={oneHourAgo} />
       </TestWrapper>
     );
-    
+
     expect(screen.getByText(/hour|ago/)).toBeInTheDocument();
   });
 
   it('should handle future dates', () => {
     const now = new Date();
     const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    
+
     render(
       <TestWrapper>
         <RelativeTime value={tomorrow} baseDate={now} />
       </TestWrapper>
     );
-    
+
     expect(screen.getByText('tomorrow')).toBeInTheDocument();
   });
 
   it('should apply custom element and className', () => {
     const now = new Date();
     const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    
+
     render(
       <TestWrapper>
         <RelativeTime value={yesterday} baseDate={now} as="span" className="relative" />
       </TestWrapper>
     );
-    
+
     const element = screen.getByText('yesterday');
     expect(element.tagName).toBe('SPAN');
     expect(element).toHaveClass('relative');

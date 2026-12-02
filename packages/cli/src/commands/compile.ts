@@ -12,16 +12,16 @@ interface CompileOptions {
 
 export async function compile(options: CompileOptions) {
   const spinner = createSpinner('Compiling translations').start();
-  
+
   try {
     const pattern = path.join(options.input, '*.json');
     const files = await glob(pattern);
-    
+
     // Create output directory
     await fs.mkdir(options.output, { recursive: true });
-    
+
     let compiledCount = 0;
-    
+
     for (const file of files) {
       const locale = path.basename(file, '.json');
       const content = await fs.readFile(file, 'utf-8');
@@ -38,59 +38,47 @@ export async function compile(options: CompileOptions) {
         );
         process.exit(1);
       }
-      
+
       // Optimize translations (remove empty values, minimize structure)
       const optimized = optimizeTranslations(translations);
-      
+
       // Write compiled file
       const outputFile = path.join(options.output, `${locale}.${options.format}`);
-      
+
       switch (options.format) {
         case 'json':
           await fs.writeFile(outputFile, JSON.stringify(optimized));
           break;
-          
+
         case 'js':
-          await fs.writeFile(
-            outputFile,
-            `exports.default = ${JSON.stringify(optimized)};`
-          );
+          await fs.writeFile(outputFile, `exports.default = ${JSON.stringify(optimized)};`);
           break;
-          
+
         case 'mjs':
-          await fs.writeFile(
-            outputFile,
-            `export default ${JSON.stringify(optimized)};`
-          );
+          await fs.writeFile(outputFile, `export default ${JSON.stringify(optimized)};`);
           break;
       }
-      
+
       compiledCount++;
     }
-    
+
     // Create index file
     const indexContent = generateIndex(files, options.format);
-    const indexFile = path.join(
-      options.output,
-      `index.${options.format === 'mjs' ? 'mjs' : 'js'}`
-    );
+    const indexFile = path.join(options.output, `index.${options.format === 'mjs' ? 'mjs' : 'js'}`);
     await fs.writeFile(indexFile, indexContent);
-    
+
     spinner.succeed(`Compiled ${compiledCount} locale files`);
-    
+
     // Calculate size reduction
     const originalSize = await calculateDirSize(options.input);
     const compiledSize = await calculateDirSize(options.output);
     const reduction =
-      originalSize > 0
-        ? ((originalSize - compiledSize) / originalSize * 100).toFixed(1)
-        : '0.0';
-    
+      originalSize > 0 ? (((originalSize - compiledSize) / originalSize) * 100).toFixed(1) : '0.0';
+
     console.log('\n' + colors.green('✨ Compilation complete!'));
     console.log(colors.gray(`Files compiled: ${compiledCount}`));
     console.log(colors.gray(`Size reduction: ${reduction}%`));
     console.log(colors.gray(`Output: ${options.output}`));
-    
   } catch (error) {
     spinner.fail('Compilation failed');
     console.error(error);
@@ -102,16 +90,16 @@ function optimizeTranslations(obj: any): any {
   if (typeof obj !== 'object' || obj === null) {
     return obj;
   }
-  
+
   if (Array.isArray(obj)) {
     return obj.map(optimizeTranslations).filter(v => v !== null && v !== '');
   }
-  
+
   const result: any = {};
-  
+
   for (const [key, value] of Object.entries(obj)) {
     const optimized = optimizeTranslations(value);
-    
+
     // Skip empty values
     if (
       optimized !== null &&
@@ -121,7 +109,7 @@ function optimizeTranslations(obj: any): any {
       result[key] = optimized;
     }
   }
-  
+
   return result;
 }
 
@@ -138,7 +126,8 @@ export function generateIndex(files: string[], format: string): string {
 
   const accessor = format === 'json' ? '' : '.default';
   const entries = locales.map(
-    locale => `  ${JSON.stringify(locale)}: require(${JSON.stringify(`./${locale}.${extension}`)})${accessor},`
+    locale =>
+      `  ${JSON.stringify(locale)}: require(${JSON.stringify(`./${locale}.${extension}`)})${accessor},`
   );
   return `module.exports = {\n${entries.join('\n')}\n};\n`;
 }
@@ -146,7 +135,7 @@ export function generateIndex(files: string[], format: string): string {
 async function calculateDirSize(dir: string): Promise<number> {
   const files = await glob(path.join(dir, '**/*'));
   let totalSize = 0;
-  
+
   for (const file of files) {
     try {
       const stats = await fs.stat(file);
@@ -157,6 +146,6 @@ async function calculateDirSize(dir: string): Promise<number> {
       // Ignore errors
     }
   }
-  
+
   return totalSize;
 }

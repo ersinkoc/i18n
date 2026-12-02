@@ -39,7 +39,12 @@ type MessageSchema = {
 };
 const nested = createI18n<MessageSchema>({
   locale: 'en',
-  messages: { en: { greeting: 'Hello!', user: { profile: { title: 'Profile', description: 'User profile page' } } } },
+  messages: {
+    en: {
+      greeting: 'Hello!',
+      user: { profile: { title: 'Profile', description: 'User profile page' } },
+    },
+  },
 });
 nested.t('greeting');
 nested.t('user.profile.title');

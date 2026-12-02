@@ -9,7 +9,10 @@ describe('Full Stack Integration Tests', () => {
 
   beforeEach(async () => {
     // Create temporary directory for each test
-    tempDir = join(tmpdir(), `oxog-i18n-test-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
+    tempDir = join(
+      tmpdir(),
+      `oxog-i18n-test-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    );
     await fs.mkdir(tempDir, { recursive: true });
   });
 
@@ -83,14 +86,8 @@ describe('Full Stack Integration Tests', () => {
       },
     };
 
-    await fs.writeFile(
-      join(localesDir, 'en.json'),
-      JSON.stringify(enMessages, null, 2)
-    );
-    await fs.writeFile(
-      join(localesDir, 'es.json'),
-      JSON.stringify(esMessages, null, 2)
-    );
+    await fs.writeFile(join(localesDir, 'en.json'), JSON.stringify(enMessages, null, 2));
+    await fs.writeFile(join(localesDir, 'es.json'), JSON.stringify(esMessages, null, 2));
 
     // 2. Load and initialize i18n
     const enContent = await fs.readFile(join(localesDir, 'en.json'), 'utf-8');
@@ -243,14 +240,13 @@ describe('Full Stack Integration Tests', () => {
       messages: { en: complexMessages },
     });
 
-    expect(i18n.t('deeply.nested.structure.with.many.levels.final', { param: 'test' }))
-      .toBe('Deep value test');
-    
-    expect(i18n.t('array.items.second', { value: 'parameter' }))
-      .toBe('Second item parameter');
+    expect(i18n.t('deeply.nested.structure.with.many.levels.final', { param: 'test' })).toBe(
+      'Deep value test'
+    );
 
-    expect(i18n.t('array.items.third', { count: 42 }))
-      .toBe('Third item with 42 values');
+    expect(i18n.t('array.items.second', { value: 'parameter' })).toBe('Second item parameter');
+
+    expect(i18n.t('array.items.third', { count: 42 })).toBe('Third item with 42 values');
   });
 
   it('should handle concurrent operations safely', async () => {
@@ -295,15 +291,15 @@ describe('Full Stack Integration Tests', () => {
 
     // Stress test with many translations
     const start = performance.now();
-    
+
     for (let i = 0; i < 1000; i++) {
       const key = `item${i % 100}`;
       const params = { [`param${i % 100}`]: `value${i}` };
       i18n.t(key, params);
     }
-    
+
     const duration = performance.now() - start;
-    
+
     console.log(`Stress test completed in ${duration.toFixed(2)}ms`);
     expect(duration).toBeLessThan(100); // Should complete in less than 100ms
   });

@@ -3,10 +3,7 @@ import type { OptimizeOptions } from './types.js';
 
 const KEY_COMMENT_REGEX = /\/\*\s*@__I18N_KEYS__\s*([^*]+)\s*\*\//g;
 
-export function optimizeBundle(
-  bundle: OutputBundle,
-  _options: OptimizeOptions
-): void {
+export function optimizeBundle(bundle: OutputBundle, _options: OptimizeOptions): void {
   const usedKeys = new Set<string>();
 
   // First pass: collect all used translation keys
@@ -20,10 +17,15 @@ export function optimizeBundle(
       KEY_COMMENT_REGEX.lastIndex = 0;
     }
   }
-  
+
   // Second pass: optimize translation bundles
   for (const [fileName, asset] of Object.entries(bundle)) {
-    if (asset.type === 'asset' && typeof fileName === 'string' && fileName.includes('locales') && fileName.endsWith('.json')) {
+    if (
+      asset.type === 'asset' &&
+      typeof fileName === 'string' &&
+      fileName.includes('locales') &&
+      fileName.endsWith('.json')
+    ) {
       try {
         const content = asset.source.toString();
 
@@ -49,24 +51,20 @@ export function optimizeBundle(
   }
 }
 
-function filterTranslations(
-  translations: unknown,
-  usedKeys: Set<string>,
-  prefix = ''
-): unknown {
+function filterTranslations(translations: unknown, usedKeys: Set<string>, prefix = ''): unknown {
   if (typeof translations !== 'object' || translations === null) {
     return translations;
   }
-  
+
   const result: Record<string, unknown> = {};
-  
+
   for (const [key, value] of Object.entries(translations)) {
     const fullKey = prefix ? `${prefix}.${key}` : key;
-    
+
     if (typeof value === 'object' && value !== null) {
       // Check if any nested keys are used
       const hasUsedNestedKeys = Array.from(usedKeys).some(k => k.startsWith(fullKey + '.'));
-      
+
       if (hasUsedNestedKeys || usedKeys.has(fullKey)) {
         const filtered = filterTranslations(value, usedKeys, fullKey);
         if (Object.keys(filtered as object).length > 0) {
@@ -77,6 +75,6 @@ function filterTranslations(
       result[key] = value;
     }
   }
-  
+
   return result;
 }

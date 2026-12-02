@@ -42,7 +42,10 @@ function globToRegExp(pattern: string): RegExp {
       if (end === -1) {
         source += '\\{';
       } else {
-        const options = normalized.slice(i + 1, end).split(',').map(option => option.replace(/[.+^$()|[\]\\]/g, '\\$&'));
+        const options = normalized
+          .slice(i + 1, end)
+          .split(',')
+          .map(option => option.replace(/[.+^$()|[\]\\]/g, '\\$&'));
         source += `(?:${options.join('|')})`;
         i = end;
       }
@@ -86,7 +89,9 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
     const file = toPosix(id.split('?')[0]);
     const base = toPosix(root).replace(/\/$/, '');
     if (file === base || !file.startsWith(base + '/')) {
-      return file.startsWith('/') || /^[A-Za-z]:\//.test(file) ? undefined : file.replace(/^\.\//, '');
+      return file.startsWith('/') || /^[A-Za-z]:\//.test(file)
+        ? undefined
+        : file.replace(/^\.\//, '');
     }
     return file.slice(base.length + 1);
   }
@@ -149,7 +154,10 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
       if (virtualId === UTILS_ID) {
         const locales = await listLocales();
         const loaders = locales
-          .map(locale => `  ${JSON.stringify(locale)}: () => import(${JSON.stringify(LOCALES_PREFIX + locale)})`)
+          .map(
+            locale =>
+              `  ${JSON.stringify(locale)}: () => import(${JSON.stringify(LOCALES_PREFIX + locale)})`
+          )
           .join(',\n');
         return [
           `const loaders = {\n${loaders}\n};`,
@@ -157,8 +165,8 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
           'export const locales = Object.keys(loaders);',
           'export async function loadLocale(locale) {',
           '  if (loaded.has(locale)) return loaded.get(locale);',
-          "  const loader = Object.prototype.hasOwnProperty.call(loaders, locale) ? loaders[locale] : undefined;",
-          "  if (!loader) throw new Error(`[i18n-vite] Unknown locale: ${locale}`);",
+          '  const loader = Object.prototype.hasOwnProperty.call(loaders, locale) ? loaders[locale] : undefined;',
+          '  if (!loader) throw new Error(`[i18n-vite] Unknown locale: ${locale}`);',
           '  const messages = (await loader()).default;',
           '  loaded.set(locale, messages);',
           '  return messages;',
@@ -175,10 +183,18 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
       }
 
       const segments = virtualId.slice(LOCALES_PREFIX.length).split('/');
-      if (segments.length < 1 || segments.length > 2 || !segments.every(segment => SEGMENT.test(segment) && segment !== '..')) {
+      if (
+        segments.length < 1 ||
+        segments.length > 2 ||
+        !segments.every(segment => SEGMENT.test(segment) && segment !== '..')
+      ) {
         this.error(`[i18n-vite] Invalid locale module id: ${virtualId}`);
       }
-      const file = path.join(localesDir, ...segments.slice(0, -1), `${segments[segments.length - 1]}.json`);
+      const file = path.join(
+        localesDir,
+        ...segments.slice(0, -1),
+        `${segments[segments.length - 1]}.json`
+      );
       if (!isLocaleFile(file)) {
         this.error(`[i18n-vite] Invalid locale module id: ${virtualId}`);
       }
@@ -219,7 +235,9 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
         try {
           await runTypeGeneration();
         } catch (error) {
-          server.config?.logger?.error(`[i18n-vite] Failed to generate types: ${(error as Error).message}`);
+          server.config?.logger?.error(
+            `[i18n-vite] Failed to generate types: ${(error as Error).message}`
+          );
         }
       }
 
@@ -228,7 +246,9 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
         if (mod) server.moduleGraph.invalidateModule(mod);
       }
       const relative = toPosix(path.relative(localesDir, file)).replace(/\.json$/, '');
-      const localeModule = server.moduleGraph.getModuleById(RESOLVED_PREFIX + LOCALES_PREFIX + relative);
+      const localeModule = server.moduleGraph.getModuleById(
+        RESOLVED_PREFIX + LOCALES_PREFIX + relative
+      );
       if (localeModule) server.moduleGraph.invalidateModule(localeModule);
 
       // Translation catalogs are usually captured in an i18n instance at startup, so a

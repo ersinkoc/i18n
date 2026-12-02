@@ -7,7 +7,14 @@ const i18n = createI18n({
   fallbackLocale: 'en',
   plugins: [icuPlugin],
   messages: {
-    ru: { apples: { one: '{{count}} яблоко', few: '{{count}} яблока', many: '{{count}} яблок', other: '{{count}} яблока' } },
+    ru: {
+      apples: {
+        one: '{{count}} яблоко',
+        few: '{{count}} яблока',
+        many: '{{count}} яблок',
+        other: '{{count}} яблока',
+      },
+    },
     en: {
       greeting: 'Hello {{name}}!',
       user: { profile: { title: 'Profile' } },
@@ -16,7 +23,10 @@ const i18n = createI18n({
   },
 });
 
-assert.deepEqual([1, 2, 5, 21].map(count => i18n.t('apples', { count })), ['1 яблоко', '2 яблока', '5 яблок', '21 яблоко']);
+assert.deepEqual(
+  [1, 2, 5, 21].map(count => i18n.t('apples', { count })),
+  ['1 яблоко', '2 яблока', '5 яблок', '21 яблоко']
+);
 assert.equal(i18n.t('greeting', { name: 'World' }), 'Hello World!');
 assert.equal(i18n.t('user.profile.title'), 'Profile');
 assert.equal(i18n.t('files', { count: 3 }), '3 files');
