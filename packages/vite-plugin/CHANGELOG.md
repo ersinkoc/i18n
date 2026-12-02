@@ -1,5 +1,16 @@
 # @oxog/i18n-vite
 
+## 0.2.2
+
+### Patch Changes
+
+- 706301d: Documentation: the README's "Generated types" example did not compile. It used an `en`
+  catalog it never imported, and a catalog from `virtual:i18n/locales/en` (typed as the
+  generic `MessageTree`) is rejected by `createI18n<TranslationSchema>`. The example now
+  imports the catalog as a JSON module and says why. Every README example of the four
+  packages is now run or type-checked by the test suites.
+  - @oxog/i18n@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @oxog/i18n-cli
 
+## 0.2.2
+
+### Patch Changes
+
+- @oxog/i18n@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes
