@@ -113,14 +113,21 @@ export interface I18nInstance<TMessages extends object = Messages> {
   readonly messages: LocaleMessages<TMessages>;
   readonly t: TranslationFunction<TMessages>;
   /**
-   * Incremented whenever the visible translations change (locale switch, or messages
-   * added for the active or fallback locale). Useful as a snapshot for UI bindings.
+   * Incremented whenever the visible translations change (locale switch, messages added
+   * for a locale in the lookup chain, plugin added or removed). Useful as a snapshot for UI
+   * bindings.
    */
   readonly revision?: number;
 
   setLocale(locale: LocaleCode): void;
   getLocale(): LocaleCode;
-  hasTranslation(key: TranslationKey<TMessages>, locale?: LocaleCode): boolean;
+  /**
+   * Whether `t()` finds a string for `key` in `locale` (default: the active locale), following
+   * the same lookup chain: the locale, its base languages (`en-US` → `en`), then
+   * `fallbackLocale` and its base languages. Pass `{ exact: true }` to check only that
+   * locale's own catalog (e.g. to list keys still missing from a translation).
+   */
+  hasTranslation(key: TranslationKey<TMessages>, locale?: LocaleCode, options?: { exact?: boolean }): boolean;
   addMessages(locale: LocaleCode, messages: DeepPartial<TMessages>): void;
   addPlugin(plugin: I18nPlugin<TMessages>): void;
   removePlugin(pluginName: string): void;
@@ -131,7 +138,9 @@ export interface I18nInstance<TMessages extends object = Messages> {
 
   /**
    * Subscribes to translation changes: called with the active locale after `setLocale`
-   * switches locale and after `addMessages` adds messages for the active or fallback locale.
+   * switches locale, after `addMessages` adds messages for a locale in the lookup chain
+   * (the active locale, its base languages, the fallback locale and its base languages) and
+   * after `addPlugin` / `removePlugin`.
    */
   subscribe(listener: (locale: LocaleCode) => void): () => void;
 }

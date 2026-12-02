@@ -248,3 +248,47 @@ describe('translation cache keys', () => {
     expect(i18n.t('items', { count: null as unknown as number })).toBe('items');
   });
 });
+
+describe('locale fallback chain', () => {
+  it('falls back to the base language before the fallback locale (en-US → en, pt-BR → pt → en)', () => {
+    expect(createI18n({ locale: 'en-US', messages: { en: { hi: 'Hi' } } }).t('hi')).toBe('Hi');
+    const i18n = createI18n({ locale: 'pt-BR', fallbackLocale: 'en', messages: { pt: { hi: 'Olá' }, en: { hi: 'Hi', only: 'EN' } } });
+    expect([i18n.t('hi'), i18n.t('only')]).toEqual(['Olá', 'EN']);
+    expect(createI18n({ locale: 'zh-Hant-TW', messages: { zh: { hi: '你好' } } }).t('hi')).toBe('你好');
+  });
+});
+
+describe('markdown placeholder restoration', () => {
+  it('keeps $$, $& and $\' literal and restores links nested in bold', () => {
+    const i18n = createI18n({
+      locale: 'en',
+      plugins: [markdownPlugin],
+      messages: { en: { price: 'Only **$$5** today', amp: 'Use `$&` here', nested: 'See **[docs](https://x.y)**' } },
+    });
+    expect(i18n.t('price')).toBe('Only <strong>$$5</strong> today');
+    expect(i18n.t('amp')).toBe('Use <code>$&amp;</code> here');
+    expect(i18n.t('nested')).toBe('See <strong><a href="https:&#x2F;&#x2F;x.y">docs</a></strong>');
+  });
+});
+
+describe('hasTranslation', () => {
+  it('follows the lookup chain of t() (it checked only the exact locale), with an exact option', () => {
+    const i18n = createI18n({ locale: 'en-US', fallbackLocale: 'de', messages: { en: { hi: 'Hi' }, de: { bye: 'Tschüss' } } });
+    expect([i18n.hasTranslation('hi'), i18n.hasTranslation('bye'), i18n.hasTranslation('none' as 'hi')]).toEqual([true, true, false]);
+    expect(i18n.hasTranslation('hi', undefined, { exact: true })).toBe(false);
+    expect(i18n.hasTranslation('hi', 'en', { exact: true })).toBe(true);
+  });
+});
+
+describe('markdown code spans', () => {
+  it('parses code inside bold and italic and keeps code content literal', () => {
+    const i18n = createI18n({
+      locale: 'en',
+      plugins: [markdownPlugin],
+      messages: { en: { a: 'Run **`npm i`** now', b: '*`x`*', lit: '`**not bold**`' } },
+    });
+    expect(i18n.t('a')).toBe('Run <strong><code>npm i</code></strong> now');
+    expect(i18n.t('b')).toBe('<em><code>x</code></em>');
+    expect(i18n.t('lit')).toBe('<code>**not bold**</code>');
+  });
+});

@@ -1,5 +1,12 @@
 # @oxog/i18n-vite
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @oxog/i18n@0.2.1
+
 ## 0.2.0 - 2026-11-30
 
 Released together with `@oxog/i18n` 0.2.0.

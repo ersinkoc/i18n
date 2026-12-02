@@ -45,11 +45,14 @@ Add translations for a locale.
 i18n.addMessages('fr', { greeting: 'Bonjour {{name}}!' });
 ```
 
-#### `hasTranslation(key, locale?)`
-Check if a translation exists.
+#### `hasTranslation(key, locale?, options?)`
+Check if `t()` finds a translation, following the same lookup chain (the locale, its base
+languages such as `en` for `en-US`, then the fallback locale). Pass `{ exact: true }` to check
+only that locale's own catalog.
 
 ```typescript
 i18n.hasTranslation('greeting'); // true
+i18n.hasTranslation('greeting', 'en-US', { exact: true }); // false when only `en` has it
 ```
 
 #### `formatNumber(value, format?)`

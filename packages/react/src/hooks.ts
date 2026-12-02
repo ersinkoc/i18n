@@ -30,17 +30,18 @@ export function useTranslation<TMessages extends object = Messages>(
     i18n.setLocale(locale);
   }, [i18n]);
 
+  // Formatting depends on the locale too, so these change identity with `snapshot` as well.
   const formatNumber = useCallback((value: number, format?: string) => {
     return i18n.formatNumber(value, format);
-  }, [i18n]);
+  }, [i18n, snapshot]);
 
   const formatDate = useCallback((value: Date, format?: string) => {
     return i18n.formatDate(value, format);
-  }, [i18n]);
+  }, [i18n, snapshot]);
 
   const formatRelativeTime = useCallback((value: Date, baseDate?: Date) => {
     return i18n.formatRelativeTime(value, baseDate);
-  }, [i18n]);
+  }, [i18n, snapshot]);
 
   return useMemo<UseTranslationResult<TMessages>>(
     () => ({
@@ -68,8 +69,8 @@ export function useHasTranslation<TMessages extends object = Messages>() {
   const i18n = useI18n<TMessages>();
   
   return useCallback(
-    (key: ExtractTranslationKeys<TMessages>, locale?: string) => {
-      return i18n.hasTranslation(key, locale);
+    (key: ExtractTranslationKeys<TMessages>, locale?: string, options?: { exact?: boolean }) => {
+      return i18n.hasTranslation(key, locale, options);
     },
     [i18n]
   );

@@ -1,5 +1,22 @@
 # @oxog/i18n-react
 
+## 0.2.1
+
+### Patch Changes
+
+- Fixed: `hasTranslation()` checked only the exact locale, so it returned `false` for keys that
+  `t()` translates from a base language (`en` for `en-US`) or the fallback locale. It now follows
+  the same lookup chain; pass `{ exact: true }` as the third argument (also accepted by the
+  function returned from `useHasTranslation()`) to check only that locale's own catalog.
+- Fixed: `addPlugin()` and `removePlugin()` changed the translations without notifying
+  `subscribe()` listeners (or incrementing `revision`), so UI bindings such as the React
+  components kept showing the old text.
+- Fixed: `useTranslation()` returned the same `formatNumber`, `formatDate` and
+  `formatRelativeTime` functions after a locale change, so `memo` children that received them
+  kept formatting for the old locale. They now change identity together with `t`.
+- Updated dependencies
+  - @oxog/i18n@0.2.1
+
 ## 0.2.0 - 2026-11-30
 
 Released together with `@oxog/i18n` 0.2.0. Includes the unpublished 0.1.3 changes (React 19

@@ -66,6 +66,47 @@ describe('useTranslation', () => {
   });
 });
 
+const MemoAmount = memo(function MemoAmount({ formatNumber }: { formatNumber: UseTranslationResult['formatNumber'] }) {
+  return <p data-testid="amount">{formatNumber(1234.5)}</p>;
+});
+
+function AmountPage() {
+  const { t, formatNumber } = useTranslation();
+  return (
+    <>
+      <h1>{t('title')}</h1>
+      <MemoAmount formatNumber={formatNumber} />
+    </>
+  );
+}
+
+describe('useTranslation after 0.2.0', () => {
+  it('returns new format functions after a locale change (memoized children kept the old locale)', () => {
+    const i18n = createI18n({ locale: 'en', messages: { en: { title: 'Hello' }, de: { title: 'Hallo' } } });
+    render(
+      <I18nProvider i18n={i18n}>
+        <AmountPage />
+      </I18nProvider>
+    );
+    expect(screen.getByTestId('amount').textContent).toBe('1,234.5');
+    act(() => i18n.setLocale('de'));
+    expect(screen.getByTestId('amount').textContent).toBe('1.234,5');
+  });
+
+  it('re-renders after addPlugin() and removePlugin() (they did not notify subscribers)', () => {
+    const i18n = createI18n({ locale: 'en', messages: { en: { title: 'Hello' } } });
+    render(
+      <I18nProvider i18n={i18n}>
+        <AmountPage />
+      </I18nProvider>
+    );
+    act(() => i18n.addPlugin({ name: 'upper', transform: (_key, value) => value.toUpperCase() }));
+    expect(screen.getByRole('heading').textContent).toBe('HELLO');
+    act(() => i18n.removePlugin('upper'));
+    expect(screen.getByRole('heading').textContent).toBe('Hello');
+  });
+});
+
 describe('Trans', () => {
   it('does not turn component tags inside interpolated values into components', () => {
     const i18n = makeI18n();

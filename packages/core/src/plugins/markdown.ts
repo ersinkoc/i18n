@@ -68,6 +68,15 @@ export function createMarkdownPlugin(): I18nPlugin {
       const placeholders: string[] = [];
       let placeholderIndex = 0;
 
+      // `code` -> <code>text</code>. Code spans go first: their content is literal (no
+      // emphasis or links inside), and bold/italic/link text may contain them.
+      result = result.replace(/`(.*?)`/g, (_, text) => {
+        const placeholder = `__MARKDOWN_PLACEHOLDER_${placeholderIndex}__`;
+        placeholders[placeholderIndex] = `<code>${escapeHtml(text)}</code>`;
+        placeholderIndex++;
+        return placeholder;
+      });
+
       // [text](url) -> <a href="url">text</a>
       result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, href) => {
         const placeholder = `__MARKDOWN_PLACEHOLDER_${placeholderIndex}__`;
@@ -95,20 +104,14 @@ export function createMarkdownPlugin(): I18nPlugin {
         return placeholder;
       });
 
-      // `code` -> <code>text</code>
-      result = result.replace(/`(.*?)`/g, (_, text) => {
-        const placeholder = `__MARKDOWN_PLACEHOLDER_${placeholderIndex}__`;
-        placeholders[placeholderIndex] = `<code>${escapeHtml(text)}</code>`;
-        placeholderIndex++;
-        return placeholder;
-      });
-
       // Escape any remaining text that wasn't part of markdown
       result = escapeHtml(result);
 
-      // Restore placeholders
-      for (let i = 0; i < placeholders.length; i++) {
-        result = result.replace(`__MARKDOWN_PLACEHOLDER_${i}__`, placeholders[i]);
+      // Restore placeholders, newest first: an outer construct (`**[a](b)**`) holds the
+      // placeholders created before it. A replacer function keeps `$&`, `$'` and `$$` in the
+      // text literal (a replacement string would expand them).
+      for (let i = placeholders.length - 1; i >= 0; i--) {
+        result = result.replace(`__MARKDOWN_PLACEHOLDER_${i}__`, () => placeholders[i]);
       }
 
       return result;

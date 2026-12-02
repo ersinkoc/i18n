@@ -39,7 +39,7 @@ i18n.t('greeting', { name: 'Mundo' }); // "¡Hola, Mundo!"
 | Option | Description |
 | --- | --- |
 | `locale` | Active locale (required). |
-| `fallbackLocale` | Catalog used when a key is missing in the active locale. |
+| `fallbackLocale` | Catalog used when a key is missing in the active locale and its base languages. |
 | `messages` | `{ [locale]: catalog }`; catalogs may nest objects (`user.profile.title`). |
 | `plugins` | Plugins such as `icuPlugin` or `markdownPlugin`. |
 | `pluralizationRules` | Custom rules per locale or language, e.g. `{ ar: count => ... }`. |
@@ -47,7 +47,10 @@ i18n.t('greeting', { name: 'Mundo' }); // "¡Hola, Mundo!"
 | `warnOnMissingTranslations` | Log missing keys outside production. |
 | `onError` | Called with errors from plugins, formatters and listeners. |
 
-A missing key returns the key itself. Lookups only use own string values: nested groups,
+Keys are looked up BCP 47 style: the active locale, then its base languages
+(`zh-Hant-TW` → `zh-Hant` → `zh`, `en-US` → `en`), then `fallbackLocale` and its base
+languages. So `locale: 'en-US'` works with an `en` catalog, and `pt-BR` uses `pt` before
+the fallback. A missing key returns the key itself. Lookups only use own string values: nested groups,
 `constructor`, `toString` and other `Object.prototype` members are never returned as
 translations, and `__proto__` keys in loaded JSON cannot modify `Object.prototype`.
 
@@ -100,10 +103,13 @@ nested `select`. `{{name}}` interpolation keeps working.
 
 - `t(key, params?)` – translate.
 - `setLocale(locale)`, `getLocale()`, `locale`, `fallbackLocale`.
-- `hasTranslation(key, locale?)` – whether a string exists for the key.
+- `hasTranslation(key, locale?, { exact }?)` – whether `t()` finds a string for the key in
+  `locale` (default: the active locale), following the same lookup chain (base languages,
+  then the fallback locale). `{ exact: true }` checks only that locale's own catalog.
 - `addMessages(locale, messages)` – deep-merge messages (e.g. after a lazy `import()`).
-- `subscribe(listener)` – called after a locale switch and after `addMessages()` for the
-  active or fallback locale; returns an unsubscribe function. `revision` increments on each
+- `subscribe(listener)` – called after a locale switch, after `addMessages()` for a locale
+  in the lookup chain, and after `addPlugin()` / `removePlugin()`; returns an unsubscribe
+  function. `revision` increments on each
   such change.
 - `addPlugin(plugin)`, `removePlugin(name)`.
 - `formatNumber(value, format?)`, `formatDate(date, format?)`, `formatRelativeTime(date, base?)`.

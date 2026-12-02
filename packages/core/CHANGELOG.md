@@ -1,21 +1,37 @@
 # @oxog/i18n
 
-## [Unreleased]
+## 0.2.1
 
-### Fixed
+### Patch Changes
 
-- `markdownPlugin` checked link URLs before `{{params}}` were inserted, so
-  `'[my site]({{url}})'` with `url: 'javascript:alert(1)'` produced a `javascript:` link
-  (XSS). Parameters in link URLs are now inserted (raw values, without formatters) before
-  the URL is checked, and whitespace or control characters inside the scheme
-  (`java\tscript:`) no longer bypass the check.
-- Placeholders ignored the configured `formats`: `{{n:number}}` did not use
-  `formats.number.default`, and named formats (`{{n:number:percent}}`,
-  `{{d:date:short}}`) were never found. They now resolve like `formatNumber(n, 'percent')`.
-- `t()` could return the text of an earlier call with other parameter values: the cache key
-  was built with `JSON.stringify`, which writes `NaN`, `Infinity` and `null` the same way
-  (`t('v', { n: null })` followed by `t('v', { n: NaN })` returned `"Value: "`). Parameters
-  that cannot be keyed exactly are no longer cached.
+- Fixed: `hasTranslation()` checked only the exact locale, so it returned `false` for keys that
+  `t()` translates from a base language (`en` for `en-US`) or the fallback locale. It now follows
+  the same lookup chain; pass `{ exact: true }` as the third argument (also accepted by the
+  function returned from `useHasTranslation()`) to check only that locale's own catalog.
+- Fixed: regional locales did not fall back to their base language: `locale: 'en-US'` with an
+  `en` catalog threw "Locale 'en-US' not found", and `pt-BR` with `fallbackLocale: 'en'` skipped
+  `pt`. Lookups now follow BCP 47 truncation (`zh-Hant-TW` → `zh-Hant` → `zh`), then the
+  fallback locale and its base languages; `setLocale('de-AT')` with a `de` catalog no longer
+  warns, and `addMessages('de', …)` notifies subscribers while `de-AT` is active.
+- Fixed: `markdownPlugin` checked link URLs before `{{params}}` were inserted, so
+  `'[my site]({{url}})'` with `url: 'javascript:alert(1)'` produced a `javascript:` link (XSS).
+  Parameters in link URLs are now inserted (raw values, without formatters) before the URL is
+  checked, and whitespace or control characters inside the scheme (`java\tscript:`) no longer
+  bypass the check.
+- Fixed: `markdownPlugin` expanded the `String.replace` patterns `$&`, `$'` and `$$` in bold,
+  italic, code and link text (`'**$$5**'` became `$5`), a link inside bold (`'**[docs](https://x.y)**'`) rendered as
+  `__MARKDOWN_PLACEHOLDER_0__`, and code spans inside bold or italic (``'**`npm i`**'``) kept
+  their backticks. Code span content is now always literal.
+- Fixed: placeholders ignored the configured `formats`: `{{n:number}}` did not use
+  `formats.number.default`, and named formats (`{{n:number:percent}}`, `{{d:date:short}}`) were
+  never found. They now resolve like `formatNumber(n, 'percent')`.
+- Fixed: `addPlugin()` and `removePlugin()` changed the translations without notifying
+  `subscribe()` listeners (or incrementing `revision`), so UI bindings such as the React
+  components kept showing the old text.
+- Fixed: `t()` could return the text of an earlier call with other parameter values: the cache
+  key was built with `JSON.stringify`, which writes `NaN`, `Infinity` and `null` the same way
+  (`t('v', { n: null })` followed by `t('v', { n: NaN })` returned `"Value: "`). Parameters that
+  cannot be keyed exactly are no longer cached.
 
 ## 0.2.0 - 2026-11-30
 

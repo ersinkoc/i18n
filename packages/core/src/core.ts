@@ -41,20 +41,23 @@ export function createI18n<TMessages extends object = Messages>(
       console.warn('[i18n] Messages object is empty - all translations will return keys');
     }
   }
-  // Validate that the current locale exists in messages, unless a fallback is provided or messages is empty
-  if (hasMessages && !(config.locale in config.messages) && !config.fallbackLocale) {
+  const hasCatalog = (locale: LocaleCode): boolean =>
+    localeChain(locale).some(candidate => Object.prototype.hasOwnProperty.call(config.messages, candidate));
+  // Validate that the current locale (or a base language: en-US → en) exists in messages,
+  // unless a fallback is provided or messages is empty
+  if (hasMessages && !hasCatalog(config.locale) && !config.fallbackLocale) {
     const availableLocales = Object.keys(config.messages).join(', ');
     throw new Error(`[i18n] Locale '${config.locale}' not found in messages and no fallback locale provided. Available locales: ${availableLocales}`);
   }
   // Warn if current locale doesn't exist but fallback does
-  if (!(config.locale in config.messages) && config.fallbackLocale) {
+  if (!hasCatalog(config.locale) && config.fallbackLocale) {
     if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
       const availableLocales = Object.keys(config.messages).join(', ');
       console.warn(`[i18n] Locale '${config.locale}' not found in messages, will use fallback locale '${config.fallbackLocale}'. Available locales: ${availableLocales}`);
     }
   }
   // Validate fallback locale if provided
-  if (config.fallbackLocale && !(config.fallbackLocale in config.messages)) {
+  if (config.fallbackLocale && !hasCatalog(config.fallbackLocale)) {
     const availableLocales = Object.keys(config.messages).join(', ');
     if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
       console.warn(`[i18n] Fallback locale '${config.fallbackLocale}' not found in messages. Available locales: ${availableLocales}`);
@@ -169,7 +172,9 @@ export function createI18n<TMessages extends object = Messages>(
     params: TranslationParams | undefined,
     locale: LocaleCode
   ): { message: string; messageLocale: LocaleCode } | undefined {
-    const locales = fallbackLocale && fallbackLocale !== locale ? [locale, fallbackLocale] : [locale];
+    // BCP 47 lookup: the locale, its base languages (zh-Hant-TW → zh-Hant → zh), then the
+    // fallback locale and its base languages.
+    const locales = lookupChain(locale);
     const count = params && Object.prototype.hasOwnProperty.call(params, 'count') ? params.count : undefined;
 
     for (const candidate of locales) {
@@ -189,6 +194,10 @@ export function createI18n<TMessages extends object = Messages>(
       if (message) return { message, messageLocale: candidate };
     }
     return undefined;
+  }
+
+  function lookupChain(locale: LocaleCode): LocaleCode[] {
+    return [...new Set([...localeChain(locale), ...(fallbackLocale ? localeChain(fallbackLocale) : [])])];
   }
 
   function translate(
@@ -263,8 +272,8 @@ export function createI18n<TMessages extends object = Messages>(
       throw new Error('[i18n] Invalid locale provided');
     }
 
-    // Warn if locale doesn't exist in messages
-    if (!messages[locale]) {
+    // Warn if neither the locale nor its base language exists in messages
+    if (!localeChain(locale).some(candidate => Object.prototype.hasOwnProperty.call(messages, candidate))) {
       if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
         console.warn(
           `[i18n] Locale '${locale}' not found in messages. Available locales: ${Object.keys(messages).join(', ')}`
@@ -334,7 +343,7 @@ export function createI18n<TMessages extends object = Messages>(
       translationCache.clear();
       // Lazily loaded catalogs must re-render subscribers (e.g. React) that show the
       // active locale; other locales do not change any visible text.
-      if (locale === currentLocale || locale === fallbackLocale) {
+      if (lookupChain(currentLocale).includes(locale)) {
         notify();
       }
     } catch (error) {
@@ -343,10 +352,16 @@ export function createI18n<TMessages extends object = Messages>(
     }
   }
   
-  function hasTranslation(key: TranslationKey<TMessages>, locale?: LocaleCode): boolean {
+  function hasTranslation(
+    key: TranslationKey<TMessages>,
+    locale?: LocaleCode,
+    options?: { exact?: boolean }
+  ): boolean {
     const checkLocale = locale || currentLocale;
-    const message = getMessage(String(key), checkLocale);
-    return message !== undefined;
+    // Same lookup as t(): the locale, its base languages, then the fallback locale chain.
+    // `exact: true` checks only the given (or active) locale's own catalog.
+    const locales = options?.exact ? [checkLocale] : lookupChain(checkLocale);
+    return locales.some(candidate => getMessage(String(key), candidate) !== undefined);
   }
   
   function addPlugin(plugin: I18nPlugin<TMessages>): void {
@@ -367,6 +382,8 @@ export function createI18n<TMessages extends object = Messages>(
       );
     }
     translationCache.clear();
+    // Plugins change the visible text; UI bindings re-render on notifications.
+    notify();
   }
   
   function removePlugin(pluginName: string): void {
@@ -375,6 +392,7 @@ export function createI18n<TMessages extends object = Messages>(
       plugins.splice(index, 1);
       formatters.delete(pluginName);
       translationCache.clear();
+      notify();
     }
   }
   
@@ -456,6 +474,24 @@ export function createI18n<TMessages extends object = Messages>(
     formatDate,
     formatRelativeTime,
   };
+}
+
+/**
+ * `locale` followed by its truncations (RFC 4647 lookup): `zh-Hant-TW` → `zh-Hant` → `zh`.
+ * A trailing single-letter subtag (extension or private-use singleton) is dropped too.
+ */
+function localeChain(locale: LocaleCode): LocaleCode[] {
+  const chain = [locale];
+  let current = locale;
+  for (;;) {
+    let cut = Math.max(current.lastIndexOf('-'), current.lastIndexOf('_'));
+    if (cut <= 0) break;
+    current = current.slice(0, cut);
+    cut = Math.max(current.lastIndexOf('-'), current.lastIndexOf('_'));
+    if (cut > 0 && current.length - cut - 1 === 1) current = current.slice(0, cut);
+    chain.push(current);
+  }
+  return chain;
 }
 
 /**
