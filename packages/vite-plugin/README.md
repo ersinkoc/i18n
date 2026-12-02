@@ -68,10 +68,17 @@ With `typescript.generate`, the plugin writes `TranslationSchema` (alias `Messag
 `en` catalog (or the first catalog), with `string` values:
 
 ```ts
+import { createI18n } from '@oxog/i18n';
+import en from './locales/en.json';
 import type { TranslationSchema } from './types/i18n';
+
 const i18n = createI18n<TranslationSchema>({ locale: 'en', messages: { en } });
 i18n.t('user.profile.title'); // keys are checked
 ```
+
+The catalog is imported as a JSON module here (`resolveJsonModule`, on in Vite's TypeScript
+templates): `virtual:i18n/locales/*` modules are typed as the generic `MessageTree`, which
+`createI18n<TranslationSchema>` does not accept without `as unknown as TranslationSchema`.
 
 Invalid JSON fails the build start with the file name and parser message.
 

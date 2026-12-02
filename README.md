@@ -26,6 +26,10 @@ const i18n = createI18n({
       greeting: 'Hello {{name}}!',
       items: { count: { zero: 'No items', one: 'One item', other: '{{count}} items' } },
     },
+    es: {
+      greeting: '¡Hola {{name}}!',
+      items: { count: { zero: 'Ningún artículo', one: 'Un artículo', other: '{{count}} artículos' } },
+    },
   },
 });
 

@@ -21,3 +21,9 @@ examples/
 **/fixtures/
 test-fixtures/
 .temp_files/
+
+# Mirrors README code blocks verbatim (README drift guard)
+packages/core/src/__tests__/readme-examples.test.ts
+packages/react/src/__tests__/readme-examples.test.tsx
+packages/react/src/__tests__/root-readme-examples.test.tsx
+packages/vite-plugin/src/__tests__/readme-examples.test.ts

@@ -1,0 +1,4 @@
+{
+  "greeting": "Hallo, {{name}}!",
+  "description": "Willkommen bei <bold>React</bold> i18n"
+}
