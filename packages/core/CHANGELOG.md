@@ -1,5 +1,22 @@
 # @oxog/i18n
 
+## 0.2.3
+
+### Patch Changes
+
+- 324bd24: With the ICU plugin, a parameter value inserted through `{name}` was scanned again by the
+  `{{name}}` interpolation that runs afterwards, so a user-supplied value such as `{{secret}}`
+  was replaced with another parameter's value. Text inside parameter values is now always
+  output as given.
+- 41cbb8a: `formatRelativeTime()` no longer reports an amount that rounds up to a whole larger unit in the
+  smaller one: 59.5 minutes ahead read "in 60 minutes" while 60 minutes read "in 1 hour", and
+  23.5 hours, 6.5 days and 350 days read "in 24 hours", "in 7 days" and "in 12 months". They now
+  read "in 1 hour", "tomorrow", "next week" and "next year" (and the same in the past).
+- 26d6434: `formatRelativeTime()` reports the same amount for a date before the base date as for one
+  the same distance after it. Past differences were rounded away from zero, so a date taken a
+  moment ago read "1 second ago" instead of "now", and 1.5 seconds ago read "2 seconds ago"
+  while 1.5 seconds ahead read "in 1 second".
+
 ## 0.2.2
 
 ## 0.2.1

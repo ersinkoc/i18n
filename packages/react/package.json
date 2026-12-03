@@ -1,6 +1,6 @@
 {
   "name": "@oxog/i18n-react",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "React bindings for @oxog/i18n",
   "author": "Ersin Koç",
   "license": "MIT",

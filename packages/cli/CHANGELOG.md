@@ -1,5 +1,14 @@
 # @oxog/i18n-cli
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [324bd24]
+- Updated dependencies [41cbb8a]
+- Updated dependencies [26d6434]
+  - @oxog/i18n@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes
