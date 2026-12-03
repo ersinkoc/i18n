@@ -471,20 +471,27 @@ export function createI18n<TMessages extends object = Messages>(
     const diffInSeconds = Math.trunc((value.getTime() - baseDate.getTime()) / 1000);
     const rtf = new Intl.RelativeTimeFormat(currentLocale, { numeric: 'auto' });
 
-    const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+    // [unit, seconds in it, how many of it make the next larger unit (weeks do not add up to a month)]
+    const units: Array<[Intl.RelativeTimeFormatUnit, number, number?]> = [
       ['year', 60 * 60 * 24 * 365],
-      ['month', 60 * 60 * 24 * 30],
+      ['month', 60 * 60 * 24 * 30, 12],
       ['week', 60 * 60 * 24 * 7],
-      ['day', 60 * 60 * 24],
-      ['hour', 60 * 60],
-      ['minute', 60],
+      ['day', 60 * 60 * 24, 7],
+      ['hour', 60 * 60, 24],
+      ['minute', 60, 60],
       ['second', 1],
     ];
 
-    for (const [unit, secondsInUnit] of units) {
+    const sign = diffInSeconds < 0 ? -1 : 1;
+    for (let i = 0; i < units.length; i++) {
+      const [unit, secondsInUnit, perNextUnit] = units[i]!;
       if (Math.abs(diffInSeconds) >= secondsInUnit) {
         const amount = Math.round(Math.abs(diffInSeconds) / secondsInUnit);
-        return rtf.format(diffInSeconds < 0 ? -amount : amount, unit);
+        // Rounding up to a whole larger unit reads as that unit: "in 1 hour", not "in 60 minutes".
+        if (perNextUnit !== undefined && amount >= perNextUnit) {
+          return rtf.format(sign, units[i - 1]![0]);
+        }
+        return rtf.format(sign * amount, unit);
       }
     }
 

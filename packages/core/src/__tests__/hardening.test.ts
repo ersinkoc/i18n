@@ -397,7 +397,28 @@ describe('formatRelativeTime', () => {
     const at = (ms: number) => i18n.formatRelativeTime(new Date(base.getTime() + ms), base);
     expect([at(1), at(-1)]).toEqual(['now', 'now']);
     expect([at(1500), at(-1500)]).toEqual(['in 1 second', '1 second ago']);
-    expect([at(3570e3), at(-3570e3)]).toEqual(['in 60 minutes', '60 minutes ago']);
+    expect([at(3570e3), at(-3570e3)]).toEqual(['in 1 hour', '1 hour ago']);
     expect([at(3600e3), at(-3600e3)]).toEqual(['in 1 hour', '1 hour ago']);
+  });
+
+  it('rolls an amount that rounds up to a whole larger unit into that unit', () => {
+    const i18n = createI18n({ locale: 'en', messages: { en: { a: 'x' } } });
+    const base = new Date(Date.UTC(2024, 0, 1));
+    const at = (ms: number) => i18n.formatRelativeTime(new Date(base.getTime() + ms), base);
+    const minute = 60e3;
+    const hour = 60 * minute;
+    const day = 24 * hour;
+    expect([at(59.5 * minute), at(-59.5 * minute)]).toEqual(['in 1 hour', '1 hour ago']);
+    expect([at(23.5 * hour), at(-23.5 * hour)]).toEqual(['tomorrow', 'yesterday']);
+    expect([at(6.5 * day), at(-6.5 * day)]).toEqual(['next week', 'last week']);
+    expect([at(350 * day), at(-350 * day)]).toEqual(['next year', 'last year']);
+    // Just below the rounding point the smaller unit stays
+    expect([at(59.4 * minute), at(-23.4 * hour), at(6.4 * day), at(344 * day)]).toEqual([
+      'in 59 minutes',
+      '23 hours ago',
+      'in 6 days',
+      'in 11 months',
+    ]);
+    expect(at(29 * day)).toBe('in 4 weeks');
   });
 });
