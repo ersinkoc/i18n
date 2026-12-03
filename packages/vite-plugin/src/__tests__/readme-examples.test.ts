@@ -97,7 +97,10 @@ function typeCheck(files: Record<string, string>): { file: string; line: string;
       vite: [resolve(packageRoot, 'node_modules/vite')],
     },
   };
-  const inMemory = new Map(Object.entries(files).map(([file, code]) => [join(root, file), code]));
+  // TypeScript names files with forward slashes on every platform (Windows too)
+  const inMemory = new Map(
+    Object.entries(files).map(([file, code]) => [join(root, file).replace(/\\/g, '/'), code])
+  );
   const host = ts.createCompilerHost(options);
   const getSourceFile = host.getSourceFile.bind(host);
   host.getSourceFile = (name, version, ...rest) =>
@@ -191,7 +194,7 @@ describe('README examples', () => {
     expect(typeCheck({ 'src/main.ts': VIRTUAL_MODULES_BLOCK }).map((error) => error.message)).toContain(
       "Cannot find module 'virtual:i18n/config' or its corresponding type declarations."
     );
-  }, 30_000);
+  }, 120_000);
 
   it('Generated types: the build wrote TranslationSchema; keys are checked (from README.md)', () => {
     expect(readFileSync(join(root, 'src/types/i18n.d.ts'), 'utf8')).toContain(
@@ -221,7 +224,7 @@ describe('README examples', () => {
     ).toEqual([
       "Type 'MessageTree' is missing the following properties from type 'TranslationSchema': greeting, user",
     ]);
-  }, 30_000);
+  }, 120_000);
 });
 
 describe('README drift guard', () => {

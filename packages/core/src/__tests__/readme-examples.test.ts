@@ -28,7 +28,8 @@ const TYPESCRIPT_BLOCK = blocks.find((block) => block.startsWith('interface Mess
  * resolved to the package source. Nothing is written to disk.
  */
 function typeCheck(code: string): { line: string; message: string }[] {
-  const fileName = resolve(packageRoot, 'src/__tests__/readme-block.ts');
+  // TypeScript names files with forward slashes on every platform (Windows too)
+  const fileName = resolve(packageRoot, 'src/__tests__/readme-block.ts').replace(/\\/g, '/');
   const options: ts.CompilerOptions = {
     strict: true,
     noEmit: true,
