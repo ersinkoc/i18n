@@ -35,10 +35,8 @@ jobs:
       - run: pnpm run test:package
 
   windows:
-    # Path handling (Vite plugin ids, CLI globs) is exercised on Windows too. Not yet
-    # verified on a Windows runner, so it does not block merges until it has passed once.
+    # Path handling (Vite plugin ids, CLI globs, README type checks) is exercised on Windows too
     runs-on: windows-latest
-    continue-on-error: true
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
