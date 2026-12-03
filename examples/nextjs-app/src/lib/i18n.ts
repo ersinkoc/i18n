@@ -1,79 +1,77 @@
-import { createI18n, createMarkdownPlugin } from '@oxog/i18n';
-import enMessages from '../locales/en.json';
-import esMessages from '../locales/es.json';
+import { createI18n, type I18nInstance } from '@oxog/i18n';
+import type enMessages from '../locales/en.json';
+
+// Shared by the server layout and the client provider. It has no side effects and
+// creates no instance at import time: the server only reads the locale and loads
+// plain JSON messages, and the client creates the i18n instance from them.
 
 export type Messages = typeof enMessages;
 
-export const i18n = createI18n<Messages>({
-  locale: 'en',
-  fallbackLocale: 'en',
-  messages: {
-    en: enMessages,
-    es: esMessages,
-  },
-  warnOnMissingTranslations: process.env.NODE_ENV === 'development',
-  plugins: [
-    createMarkdownPlugin(), // Enable markdown in translations
-  ],
-  formats: {
-    number: {
-      currency: { 
-        style: 'currency', 
-        currency: 'USD',
-        minimumFractionDigits: 2,
-      },
-      compact: { 
-        notation: 'compact', 
-        maximumFractionDigits: 1,
-      },
-    },
-    date: {
-      short: { 
-        dateStyle: 'short',
-      },
-      long: { 
-        dateStyle: 'long',
-      },
-      relative: {
-        style: 'long',
-        numeric: 'auto',
-      },
-    },
-  },
-});
-
-// Export supported locales
 export const supportedLocales = ['en', 'es'] as const;
-export type SupportedLocale = typeof supportedLocales[number];
+export type SupportedLocale = (typeof supportedLocales)[number];
 
-// Utility functions
-export function isValidLocale(locale: string): locale is SupportedLocale {
+export const defaultLocale: SupportedLocale = 'en';
+
+/** Cookie that remembers the chosen locale, so the server renders the same locale. */
+export const localeCookie = 'locale';
+
+export function isValidLocale(locale: string | undefined | null): locale is SupportedLocale {
   return supportedLocales.includes(locale as SupportedLocale);
 }
 
-export function getDefaultLocale(): SupportedLocale {
-  return 'en';
+/**
+ * Picks the first supported language from an `Accept-Language` header
+ * (`es-ES,es;q=0.9,en;q=0.8` -> `es`).
+ */
+export function matchAcceptLanguage(header: string | null): SupportedLocale | undefined {
+  if (!header) return undefined;
+  const languages = header
+    .split(',')
+    .map(part => {
+      const [tag, ...params] = part.trim().split(';');
+      const q = params.find(param => param.trim().startsWith('q='));
+      return { language: tag.split('-')[0].toLowerCase(), q: q ? Number(q.split('=')[1]) : 1 };
+    })
+    .sort((a, b) => b.q - a.q);
+  return languages.map(entry => entry.language).find(isValidLocale);
 }
 
-export function getBrowserLocale(): SupportedLocale {
-  if (typeof window === 'undefined') return getDefaultLocale();
-  
-  const browserLang = navigator.language.split('-')[0];
-  return isValidLocale(browserLang) ? browserLang : getDefaultLocale();
+/** Loads one locale's messages; each locale becomes its own chunk on the client. */
+export async function loadMessages(locale: SupportedLocale): Promise<Messages> {
+  const messages = await import(`../locales/${locale}.json`);
+  return messages.default as Messages;
 }
 
-// Initialize locale from browser/localStorage
-if (typeof window !== 'undefined') {
-  const savedLocale = localStorage.getItem('locale');
-  const initialLocale = savedLocale && isValidLocale(savedLocale) 
-    ? savedLocale 
-    : getBrowserLocale();
-  
-  i18n.setLocale(initialLocale);
-  
-  // Save locale changes to localStorage
-  i18n.subscribe((newLocale) => {
-    localStorage.setItem('locale', newLocale);
-    document.documentElement.lang = newLocale;
+/** Creates the i18n instance. Called on the client, from plain (serializable) data. */
+export function createAppI18n(
+  locale: SupportedLocale,
+  messages: Partial<Record<SupportedLocale, Messages>>
+): I18nInstance<Messages> {
+  return createI18n<Messages>({
+    locale,
+    fallbackLocale: defaultLocale,
+    messages: messages as Record<SupportedLocale, Messages>,
+    warnOnMissingTranslations: process.env.NODE_ENV === 'development',
+    formats: {
+      number: {
+        currency: {
+          style: 'currency',
+          currency: 'USD',
+          minimumFractionDigits: 2,
+        },
+        compact: {
+          notation: 'compact',
+          maximumFractionDigits: 1,
+        },
+      },
+      date: {
+        short: {
+          dateStyle: 'short',
+        },
+        long: {
+          dateStyle: 'long',
+        },
+      },
+    },
   });
 }

@@ -13,7 +13,7 @@
   },
   "home": {
     "hero": {
-      "title": "Welcome to the Future of **i18n**",
+      "title": "Welcome to the Future of <0>i18n</0>",
       "subtitle": "Experience lightning-fast, type-safe internationalization with zero dependencies",
       "cta": "Get Started",
       "learnMore": "Learn More"
@@ -73,7 +73,7 @@
   },
   "about": {
     "title": "About Us",
-    "mission": "Our mission is to make internationalization **simple**, **fast**, and **reliable** for modern web applications.",
+    "mission": "Our mission is to make internationalization <0>simple</0>, <1>fast</1>, and <2>reliable</2> for modern web applications.",
     "team": {
       "title": "Meet Our Team",
       "member": {
