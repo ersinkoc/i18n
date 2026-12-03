@@ -51,5 +51,10 @@
   "packageManager": "pnpm@8.15.1",
   "bugs": {
     "url": "https://github.com/ersinkoc/i18n/issues"
+  },
+  "pnpm": {
+    "overrides": {
+      "@typescript-eslint/typescript-estree>minimatch": "^9.0.7"
+    }
   }
 }
