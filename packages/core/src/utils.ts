@@ -294,3 +294,18 @@ export function getPluralForm(
   }
   return pluralRulesFor(locale).select(count);
 }
+
+/**
+ * Marks the braces of a value a plugin inserts into a message, so the `{{name}}`
+ * interpolation that runs afterwards never treats text from a parameter value as a
+ * placeholder. {@link releaseBraces} removes the marks once interpolation is done.
+ * @internal
+ */
+export function guardBraces(value: string): string {
+  return value.replace(/\{/g, '{\uE000');
+}
+
+/** Removes the marks {@link guardBraces} added. @internal */
+export function releaseBraces(text: string): string {
+  return text.replace(/\{\uE000/g, '{');
+}

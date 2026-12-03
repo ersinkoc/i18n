@@ -1,4 +1,5 @@
 import type { I18nPlugin, TranslationParams } from '../types';
+import { guardBraces } from '../utils';
 
 type ChoiceKind = 'plural' | 'select' | 'selectordinal';
 type Part =
@@ -160,7 +161,8 @@ function format(parts: Part[], params: TranslationParams, locale: string): strin
         }
         if (!Object.hasOwn(params, part.name)) return part.source;
         const value = params[part.name];
-        if (part.kind === 'value') return String(value);
+        // Guarded: interpolation must not read placeholders inside a parameter value
+        if (part.kind === 'value') return guardBraces(String(value));
         if (part.kind === 'select') {
           const selection = part.choices.get(String(value)) ?? part.choices.get('other');
           return selection ? render(selection) : part.source;

@@ -104,6 +104,18 @@ describe('ICU Plugin', () => {
     expect(i18n.t('files', { files: 2, name: 'Ada' })).toBe('2 files for Ada');
   });
 
+  it('never interpolates placeholders that arrive inside a parameter value', () => {
+    const i18n = createI18n({
+      locale: 'en',
+      messages: { en: { hi: 'Hi {name}', both: 'Hi {name}, {{greeting}}' } },
+      plugins: [icuPlugin],
+    });
+    // A user-supplied value must not be able to pull in another parameter
+    expect(i18n.t('hi', { name: '{{secret}}', secret: 'LEAK' })).toBe('Hi {{secret}}');
+    expect(i18n.t('hi', { name: '{{{secret}}}', secret: 'LEAK' })).toBe('Hi {{{secret}}}');
+    expect(i18n.t('both', { name: '{x}', greeting: 'hello', x: 'LEAK' })).toBe('Hi {x}, hello');
+  });
+
   it('should handle plural rules', () => {
     const i18n = createI18n<TestMessages>({
       locale: 'en',

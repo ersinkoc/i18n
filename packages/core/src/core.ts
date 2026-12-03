@@ -10,7 +10,14 @@ import type {
   TranslationParams,
   TranslationValue,
 } from './types';
-import { createCache, deepMerge, getNestedValue, getPluralForm, interpolate } from './utils';
+import {
+  createCache,
+  deepMerge,
+  getNestedValue,
+  getPluralForm,
+  interpolate,
+  releaseBraces,
+} from './utils';
 
 export function createI18n<TMessages extends object = Messages>(
   config: I18nConfig<TMessages>
@@ -276,6 +283,8 @@ export function createI18n<TMessages extends object = Messages>(
           ? value => escapers.reduce((escaped, plugin) => plugin.escapeValue!(escaped), value)
           : undefined
       );
+
+      result = releaseBraces(result);
 
       if (cacheKey !== undefined) translationCache.set(cacheKey, result);
       return result;
