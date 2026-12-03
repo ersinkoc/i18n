@@ -389,3 +389,15 @@ describe('markdown code spans', () => {
     expect(i18n.t('lit')).toBe('<code>**not bold**</code>');
   });
 });
+
+describe('formatRelativeTime', () => {
+  it('reports the same amount before and after the base date', () => {
+    const i18n = createI18n({ locale: 'en', messages: { en: { a: 'x' } } });
+    const base = new Date(Date.UTC(2024, 0, 1));
+    const at = (ms: number) => i18n.formatRelativeTime(new Date(base.getTime() + ms), base);
+    expect([at(1), at(-1)]).toEqual(['now', 'now']);
+    expect([at(1500), at(-1500)]).toEqual(['in 1 second', '1 second ago']);
+    expect([at(3570e3), at(-3570e3)]).toEqual(['in 60 minutes', '60 minutes ago']);
+    expect([at(3600e3), at(-3600e3)]).toEqual(['in 1 hour', '1 hour ago']);
+  });
+});

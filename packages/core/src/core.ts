@@ -458,7 +458,8 @@ export function createI18n<TMessages extends object = Messages>(
       throw new Error('[i18n] Invalid base date provided to formatRelativeTime');
     }
 
-    const diffInSeconds = Math.floor((value.getTime() - baseDate.getTime()) / 1000);
+    // Truncate and round the magnitude so a date d before the base reads like one d after it.
+    const diffInSeconds = Math.trunc((value.getTime() - baseDate.getTime()) / 1000);
     const rtf = new Intl.RelativeTimeFormat(currentLocale, { numeric: 'auto' });
 
     const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
@@ -473,7 +474,8 @@ export function createI18n<TMessages extends object = Messages>(
 
     for (const [unit, secondsInUnit] of units) {
       if (Math.abs(diffInSeconds) >= secondsInUnit) {
-        return rtf.format(Math.round(diffInSeconds / secondsInUnit), unit);
+        const amount = Math.round(Math.abs(diffInSeconds) / secondsInUnit);
+        return rtf.format(diffInSeconds < 0 ? -amount : amount, unit);
       }
     }
 
