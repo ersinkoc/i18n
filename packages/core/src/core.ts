@@ -90,7 +90,7 @@ export function createI18n<TMessages extends object = Messages>(
     revision++;
     listeners.forEach(listener => {
       try {
-        listener(currentLocale);
+        settle(listener(currentLocale), 'Locale change listener');
       } catch (error) {
         handleError(error, 'Locale change listener');
       }
@@ -104,13 +104,30 @@ export function createI18n<TMessages extends object = Messages>(
     if (config.onError) {
       try {
         config.onError(err, context);
-      } catch {
-        // Silently fail if error handler itself errors
+      } catch (handlerError) {
+        // Not fed back into the handler: it would fail again.
+        console.error('[i18n] onError handler failed:', handlerError);
       }
     }
-    // Log in development
-    if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+    // Logged when there is no onError handler, and in development
+    if (
+      !config.onError ||
+      (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production')
+    ) {
       console.error(`[i18n] ${context}:`, err);
+    }
+  };
+
+  const isThenable = (value: unknown): value is PromiseLike<unknown> =>
+    value !== null &&
+    typeof value === 'object' &&
+    typeof (value as PromiseLike<unknown>).then === 'function';
+
+  // A listener or plugin hook may be async even where its type says void: its rejection is
+  // reported like a thrown error instead of becoming an unhandled rejection.
+  const settle = (result: unknown, context: string): void => {
+    if (isThenable(result)) {
+      result.then(undefined, (error: unknown) => handleError(error, context));
     }
   };
 
@@ -255,6 +272,7 @@ export function createI18n<TMessages extends object = Messages>(
         if (plugin.transform) {
           try {
             const transformed = plugin.transform(key, result, params || {}, locale, messageLocale);
+            settle(transformed, `Plugin ${plugin.name} transform`);
             // Validate plugin returns a string
             if (typeof transformed !== 'string') {
               handleError(
@@ -351,11 +369,19 @@ export function createI18n<TMessages extends object = Messages>(
       for (const plugin of plugins) {
         if (plugin.beforeLoad) {
           try {
-            const result = plugin.beforeLoad(locale, processedMessages as TMessages);
-            // Validate plugin returns an object
-            if (!result || typeof result !== 'object' || Array.isArray(result)) {
+            const result: unknown = plugin.beforeLoad(locale, processedMessages as TMessages);
+            settle(result, `Plugin ${plugin.name} beforeLoad`);
+            // Validate plugin returns an object (a promise is not one: hooks are synchronous)
+            if (
+              !result ||
+              typeof result !== 'object' ||
+              Array.isArray(result) ||
+              isThenable(result)
+            ) {
               handleError(
-                new Error(`Plugin beforeLoad must return an object, got ${typeof result}`),
+                new Error(
+                  `Plugin beforeLoad must return an object, got ${isThenable(result) ? 'a promise' : typeof result}`
+                ),
                 `Plugin ${plugin.name} beforeLoad validation`
               );
               // Skip invalid transformation
@@ -379,7 +405,7 @@ export function createI18n<TMessages extends object = Messages>(
       for (const plugin of plugins) {
         if (plugin.afterLoad) {
           try {
-            plugin.afterLoad(locale, messages[locale]);
+            settle(plugin.afterLoad(locale, messages[locale]), `Plugin ${plugin.name} afterLoad`);
           } catch (error) {
             handleError(error, `Plugin ${plugin.name} afterLoad`);
           }

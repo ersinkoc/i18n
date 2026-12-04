@@ -47,6 +47,11 @@ i18n.t('greeting', { name: 'Mundo' }); // "¡Hola, Mundo!"
 | `warnOnMissingTranslations` | Log missing keys outside production. |
 | `onError` | Called with errors from plugins, formatters and listeners. |
 
+Errors thrown by plugins, formatters and `subscribe` listeners (or promises they return that
+reject) do not reach `t()` / `setLocale()`: they go to `onError`. Without an `onError` handler,
+and for an error thrown by `onError` itself, they are logged with `console.error` (prefixed
+`[i18n]`); with a handler they are also logged outside production.
+
 Keys are looked up BCP 47 style: the active locale, then its base languages
 (`zh-Hant-TW` → `zh-Hant` → `zh`, `en-US` → `en`), then `fallbackLocale` and its base
 languages. So `locale: 'en-US'` works with an `en` catalog, and `pt-BR` uses `pt` before

@@ -443,3 +443,120 @@ describe('formatRelativeTime', () => {
     expect(at(29 * day)).toBe('in 4 weeks');
   });
 });
+
+// Errors from user callbacks (0.2.5): each test failed on 0.2.4.
+describe('errors from listeners and plugin hooks are never dropped', () => {
+  const messages = { en: { a: 'A' }, fr: { a: 'B' } };
+  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let originalEnv: string | undefined;
+
+  beforeEach(() => {
+    originalEnv = process.env.NODE_ENV;
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    process.env.NODE_ENV = originalEnv;
+    errorSpy.mockRestore();
+  });
+
+  const drain = (): Promise<void> =>
+    new Promise(resolve => setImmediate(() => setImmediate(resolve)));
+
+  it('logs an error thrown by onError itself instead of swallowing it', () => {
+    process.env.NODE_ENV = 'production';
+    const i18n = createI18n({
+      locale: 'en',
+      messages,
+      onError: () => {
+        throw new Error('handler boom');
+      },
+    });
+    i18n.subscribe(() => {
+      throw new Error('listener boom');
+    });
+    expect(() => i18n.setLocale('fr')).not.toThrow();
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[i18n] onError handler failed:',
+      expect.objectContaining({ message: 'handler boom' })
+    );
+  });
+
+  it('logs errors in production when no onError handler is set', () => {
+    process.env.NODE_ENV = 'production';
+    const i18n = createI18n({ locale: 'en', messages });
+    i18n.subscribe(() => {
+      throw new Error('listener boom');
+    });
+    i18n.setLocale('fr');
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[i18n] Locale change listener:',
+      expect.objectContaining({ message: 'listener boom' })
+    );
+  });
+
+  it('does not log in production when onError handles the error (control)', () => {
+    process.env.NODE_ENV = 'production';
+    const onError = vi.fn();
+    const i18n = createI18n({ locale: 'en', messages, onError });
+    i18n.subscribe(() => {
+      throw new Error('listener boom');
+    });
+    i18n.setLocale('fr');
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'listener boom' }),
+      'Locale change listener'
+    );
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it('reports rejections of async listeners and plugin hooks to onError', async () => {
+    const rejects = async (): Promise<never> => {
+      throw new Error('async boom');
+    };
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const reported: string[] = [];
+      const i18n = createI18n({
+        locale: 'en',
+        messages,
+        onError: (error, context) => reported.push(`${context}: ${error.message}`),
+      });
+      i18n.subscribe(rejects as unknown as () => void);
+      // Hooks typed as synchronous may still be async functions.
+      const plugin = {
+        name: 'p',
+        afterLoad: rejects,
+        transform: rejects,
+        beforeLoad: rejects,
+      } as unknown as Parameters<typeof i18n.addPlugin>[0];
+      i18n.addPlugin(plugin);
+      i18n.addMessages('en', { b: 'B' } as unknown as Parameters<typeof i18n.addMessages>[1]);
+      expect(i18n.t('a')).toBe('A');
+      i18n.setLocale('fr');
+      await drain();
+
+      expect(unhandled).toEqual([]);
+      expect(reported).toEqual(
+        expect.arrayContaining([
+          'Locale change listener: async boom',
+          'Plugin p beforeLoad: async boom',
+          'Plugin p afterLoad: async boom',
+          'Plugin p transform: async boom',
+          'Plugin p beforeLoad validation: Plugin beforeLoad must return an object, got a promise',
+        ])
+      );
+      // As for any invalid beforeLoad result, the messages are added untransformed.
+      expect(
+        i18n.hasTranslation('b' as Parameters<typeof i18n.hasTranslation>[0], 'en', {
+          exact: true,
+        })
+      ).toBe(true);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+});
