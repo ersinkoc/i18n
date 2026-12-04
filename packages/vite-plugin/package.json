@@ -1,6 +1,6 @@
 {
   "name": "@oxog/i18n-vite",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Vite plugin for @oxog/i18n",
   "author": "Ersin Koç",
   "license": "MIT",

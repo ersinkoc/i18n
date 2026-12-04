@@ -1,5 +1,12 @@
 # @oxog/i18n-vite
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [754657a]
+  - @oxog/i18n@0.2.4
+
 ## 0.2.3
 
 ### Patch Changes
