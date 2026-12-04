@@ -332,8 +332,18 @@ export function createI18n<TMessages extends object = Messages>(
     }
 
     try {
-      if (!messages[locale]) {
-        messages[locale] = {} as TMessages;
+      // Own catalogs only: locale codes such as `constructor` or `__proto__` must not resolve
+      // to (or replace) Object.prototype members of the catalog map.
+      const setCatalog = (catalog: TMessages): void => {
+        Object.defineProperty(messages, locale, {
+          value: catalog,
+          writable: true,
+          enumerable: true,
+          configurable: true,
+        });
+      };
+      if (!Object.prototype.hasOwnProperty.call(messages, locale)) {
+        setCatalog({} as TMessages);
       }
 
       // Apply beforeLoad plugins
@@ -358,10 +368,12 @@ export function createI18n<TMessages extends object = Messages>(
         }
       }
 
-      messages[locale] = deepMerge(
-        messages[locale] as Record<string, unknown>,
-        processedMessages as Record<string, unknown>
-      ) as TMessages;
+      setCatalog(
+        deepMerge(
+          messages[locale] as Record<string, unknown>,
+          processedMessages as Record<string, unknown>
+        ) as TMessages
+      );
 
       // Apply afterLoad plugins
       for (const plugin of plugins) {

@@ -199,6 +199,27 @@ describe('message lookup ignores non-string and inherited values', () => {
     expect(instance.t('b')).toBe('B');
   });
 
+  it('keeps `constructor` and `prototype` message keys added with addMessages', () => {
+    const instance = createI18n({ locale: 'en', messages: { en: {} } as Record<string, any> });
+    instance.addMessages('en', { roles: { constructor: 'Builder' }, prototype: 'Prototype' });
+    instance.addMessages('en', JSON.parse('{"constructor":{"prototype":{"polluted":"yes"}}}'));
+    expect(instance.t('roles.constructor')).toBe('Builder');
+    expect(instance.t('prototype')).toBe('Prototype');
+    expect(instance.t('constructor.prototype.polluted')).toBe('yes');
+    expect((Object as unknown as Record<string, any>).prototype.polluted).toBeUndefined();
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('adds catalogs for locale codes named like Object.prototype members', () => {
+    for (const locale of ['constructor', 'toString', '__proto__']) {
+      const instance = createI18n({ locale: 'en', messages: { en: { hello: 'Hi' } } });
+      instance.addMessages(locale, { hello: `Hi ${locale}` });
+      instance.setLocale(locale);
+      expect(instance.t('hello')).toBe(`Hi ${locale}`);
+      expect(Object.getPrototypeOf(instance.messages)).toBe(Object.prototype);
+    }
+  });
+
   it('treats an empty-string translation as missing and uses the fallback locale', () => {
     const i18nEmpty = createI18n({
       locale: 'en',

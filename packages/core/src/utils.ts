@@ -109,9 +109,10 @@ export function deepMerge<T extends object>(target: T, source: Partial<T>): T {
     const result: Record<string, unknown> = { ...(target as Record<string, unknown>) };
 
     for (const key in source) {
-      // SECURITY: Protect against prototype pollution
-      // Block dangerous keys that could modify Object.prototype
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      // SECURITY: Protect against prototype pollution. Only `__proto__` is dangerous here
+      // (assigning it replaces the result's prototype); `constructor` and `prototype` are
+      // ordinary message keys on the fresh result object.
+      if (key === '__proto__') {
         if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
           console.warn(`[i18n] Blocked attempt to set dangerous property: ${key}`);
         }
@@ -131,7 +132,10 @@ export function deepMerge<T extends object>(target: T, source: Partial<T>): T {
           !Array.isArray(value) &&
           !(value instanceof Date)
         ) {
-          const existing = result[key];
+          // Never merge into an inherited member such as `constructor`.
+          const existing = Object.prototype.hasOwnProperty.call(result, key)
+            ? result[key]
+            : undefined;
           result[key] = deepMerge(
             existing && typeof existing === 'object' ? (existing as object) : {},
             value as Partial<object>
